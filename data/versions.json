@@ -4,8 +4,8 @@
   "versions": [
     {
       "id": "v1.5.3",
-      "date": "2026-11-27",
-      "entries": 74,
+      "date": "2026-11-28",
+      "entries": 75,
       "complete": 34,
       "summary": "Hard RE is a locked set of the 400 hardest human-rated cards; more human ratings; every card priced.",
       "step_note": "Locked 400-card Hard set, 50 more human ratings, every card priced.",
@@ -23,9 +23,9 @@
       "re_mode": "v152",
       "is_latest": true,
       "gci_fit": {
-        "a": 1.0624,
-        "b": 0.12,
-        "r2": 1.0,
+        "a": 1.0615,
+        "b": 0.146,
+        "r2": 0.9999,
         "anchors": 33,
         "ref": "v1.5.2"
       },
@@ -37,8 +37,8 @@
         "mean_to": 36.04,
         "delta_mean": 0.03,
         "delta_median": 0.01,
-        "ratio": 1.0008,
-        "r2": 1.0
+        "ratio": 1.0009,
+        "r2": 0.9999
       }
     },
     {
