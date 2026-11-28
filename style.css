@@ -631,12 +631,6 @@ button.ov-cat { cursor: pointer; } button.ov-cat:hover .t b { color: var(--azure
   .ov { padding: 6px 2px 8px; }
   .ov-hero { gap: 16px; margin-bottom: 18px; }
   .ov-hl { gap: 12px; } .ov-hl h1 { font-size: 32px; letter-spacing: -1px; } .ov-hl p { font-size: 15px; }
-  .ov-podium { grid-template-columns: 1fr; gap: 10px; }
-  .ov-pod { flex-direction: row; align-items: center; gap: 10px; padding: 14px 16px; }
-  .ov-rank, .ov-meta, .ov-mini, .ov-score small { display: none; }
-  .ov-lg .mico svg { width: 28px; height: 28px; }
-  .ov-nm { font-size: 15px; flex: 1; }
-  .ov-score { font-size: 26px; margin-left: auto; }
   .ov-desk { display: none; } .ov-mob { display: block; }
   .ov-card { padding: 16px 16px 12px; }
   .ov-cat .k { width: 88px; font-size: 11px; }
@@ -853,3 +847,33 @@ html[data-theme="dark"] .lab-pills button.on { background: #e6e6e6; color: #1a1a
 
 .menu button small { grid-column: auto; }
 .menu button kbd { grid-row: auto; grid-column: 3; align-self: center; }
+
+/* phones and other very narrow content: the full card, stacked (category bars under the score) */
+@container (max-width: 480px) {
+  .ov-podium { gap: 10px; }
+  .ov-pod { display: flex; flex-direction: column; gap: 7px; padding: 16px 18px 14px; }
+  .ov-pod .ov-mini { margin: 4px 0 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--zebra); align-self: stretch; }
+  .ov-pod .ov-mini i { height: 40px; }
+  .ov-lg .mico svg { width: 30px; height: 30px; }
+  .ov-nm { font-size: 18px; }
+  .ov-meta { font-size: 13px; }
+  .ov-pod .ov-score { font-size: 34px; }
+  .ov-rank { top: 14px; right: 16px; }
+}
+/* phone bottom bar: bolder labels */
+@media (max-width: 700px) {
+  .tabs button { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); }
+  .tabs .tab-ico svg { stroke-width: 2; }
+}
+@media (max-width: 700px) { html[data-theme="dark"] .tabs button.on { box-shadow: none; } }
+/* phone bottom bar in dark: a frosted dark bar, the active item marked by a pill behind its icon */
+@media (max-width: 700px) {
+  html[data-theme="dark"] .tabs { background: #1c1c1c; backdrop-filter: none; -webkit-backdrop-filter: none; border-top: 1px solid #2c2c2c; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  html[data-theme="dark"] .tabs button, html[data-theme="dark"] .tabs button.on { background: none; box-shadow: none; gap: 4px; padding: 2px 2px 4px; }
+  html[data-theme="dark"] .tabs button { color: #8f8f8f; }
+  html[data-theme="dark"] .tabs button.on { color: #f2f2f2; }
+  html[data-theme="dark"] .tabs .tab-ico { width: 58px; height: 30px; border-radius: 999px; align-items: center; justify-content: center; transition: background .15s; }
+  html[data-theme="dark"] .tabs .tab-ico svg { width: 20px; height: 20px; }
+  html[data-theme="dark"] .tabs button.on .tab-ico { background: #3a3a3a; }
+  html[data-theme="dark"] .tabs button:active .tab-ico { background: #303030; }
+}
