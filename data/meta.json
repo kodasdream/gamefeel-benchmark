@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28 17:12",
+  "updated": "2026-11-29 01:27",
   "entries": 75,
   "standard": "v1.5.3",
   "score_keys": [
@@ -157,7 +157,7 @@
       },
       {
         "id": "v1.5.3",
-        "date": "2026-11-28",
+        "date": "2026-11-29",
         "entries": 75,
         "step_note": "Locked 400-card Hard set, 50 more human ratings, every card priced.",
         "gci_fit": {
