@@ -6,6 +6,7 @@ let DATA = [];
 let ICONS = {};
 let META = {};
 let LABS_MAP = {};
+let EXTERNAL = [];   // data/external.csv: published outside-benchmark scores for the two quadrant views
 let VERSIONS = null;
 // the current standard's name (v1.5.3 on 2026-11-27), for footnotes that say a model is waiting for a re-run on it
 const CUR_STD = () => (VERSIONS && VERSIONS.latest) || META.standard || 'v1.5.3';
@@ -71,13 +72,14 @@ async function loadData() {
     fetchText('data/gamefeelbench.csv'), fetchText('data/labs.csv'), fetchText('data/meta.json'),
     fetchText('data/versions.json').catch(() => null),
   ]);
+  const extText = await fetchText('data/external.csv').catch(() => '');
   const labs = Object.fromEntries(parseCSV(labsCsv).map((l) => [l.lab_key, l]));
   const slugs = [...new Set([...Object.values(labs).map((l) => l.icon), 'unknown'])];
   const icons = Object.fromEntries(await Promise.all(
     slugs.map(async (s) => [s, parseIcon(await fetchText(`lab-icons/${s}.svg`))]),
   ));
   const rows = parseRows(csv, labs);
-  return { rows, icons, labs, meta: JSON.parse(meta), versions: versionsText ? JSON.parse(versionsText) : null };
+  return { rows, icons, labs, meta: JSON.parse(meta), versions: versionsText ? JSON.parse(versionsText) : null, external: extText ? parseCSV(extText) : [] };
 }
 
 /* ---------- constants ---------- */
@@ -91,7 +93,7 @@ const SCOPES = [
 const SCOPE_LABEL = Object.fromEntries(SCOPES);
 // Overall averages RE combined only — the explorer's RE view toggle (blind/assisted) never changes that.
 const SUBCATEGORY_LIST = SCOPES.slice(1).map(([k, l]) => (k === 're' ? `${l} (combined, 1.5x weight)` : l)).join(', ');   // the seven subcategories the overall averages
-const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method']];
+const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['views', 'More views']];
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
 const NEW_MODELS = ['Sonnet-next'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
@@ -1125,6 +1127,8 @@ const EXTRA = [
   ['effort', 'Is more effort worth it?', 'Each model across its reasoning-effort levels'],
   ['general', 'Gamefeel vs general capability', 'Outliers against the Artificial Analysis index'],
   ['progress', 'Progress over time', 'GCI, the best score so far, by date'],
+  ['agentic', 'Creativity vs Agentic Coding', 'Gamefeel creativity against agentic coding benchmarks'],
+  ['balance', 'Game Balance Judgment vs Agentic Coding', 'Gamefeel RE against Terminal-Bench 4.1'],
 ];
 const EXTRA_KEYS = EXTRA.map((e) => e[0]);
 const isPhone = () => matchMedia('(max-width: 700px)').matches;
@@ -1518,7 +1522,7 @@ function miniScatter(rows, xv, yv, logX = true) {
   return `<svg class="msc" viewBox="0 0 ${W} ${H}"><path d="${front.map((d, i) => (i ? 'L' : 'M') + X(xv(d)).toFixed(1) + ' ' + Y(yv(d)).toFixed(1)).join('')}" fill="none" stroke="${C.azure}" stroke-width="2.5"/>` +
     rows.map((d) => `<circle cx="${X(xv(d)).toFixed(1)}" cy="${Y(yv(d)).toFixed(1)}" r="3.6" fill="${d.tint}"/>`).join('') + '</svg>';
 }
-function tilesHTML(hidden) {
+function tilesHTML(hidden, asList = false) {
   const vis = DATA.filter((d) => !hidden.has(d.id));
   const ranked = (key) => bestPerModel(vis.filter((d) => d[key] != null).sort((a, b) => b[key] - a[key]));
   const tiles = [];
@@ -1568,6 +1572,7 @@ function tilesHTML(hidden) {
   const pg = vis.filter((d) => d.gci != null && d.firstSeen).sort((a, b) => a.firstSeen.localeCompare(b.firstSeen));
   let bestSoFar = -Infinity; const recs = pg.filter((d) => (d.gci > bestSoFar ? ((bestSoFar = d.gci), true) : false));
   add('progress', 'Progress over time', 'GCI: the best Gamefeel score so far', recs.length ? `<ol class="mini">${recs.slice(-(3 + TILE_EXTRA)).reverse().map((d, i) => `<li${exAttr(i, 3)}><span class="mn">${iconHTML(d)}<b>${esc(d.model)}</b></span><em class="wide">${d.firstSeen.slice(5)} · GCI ${d.gci.toFixed(2)}</em></li>`).join('')}</ol>` : '');
+  if (asList) return tiles;
   return `<div class="tiles">${tiles.map((t) => `<button type="button" class="tile${t.big ? ' big' : ''}" data-open="${t.go}"><span class="th"><b>${esc(t.title)}</b><span class="arrow">↗</span></span><small>${esc(t.sub)}</small><div class="tb">${t.body}</div></button>`).join('')}</div>`;
 }
 
@@ -1617,8 +1622,242 @@ function overviewHTML(hidden) {
       `<div class="ov-desk">${chart}</div><div class="ov-mob">${list}</div>${foot ? `<p class="ov-fn">${esc(foot)}</p>` : ''}</section>` +
       `<div class="ov-stack"><section class="ov-card"><header><h2>Category leaders</h2></header>${cats}</section>` +
       (val ? `<section class="ov-card"><header><h2>Best value</h2><span class="ov-sub">score ≥ 40, most points per $</span></header>${val}</section>` : '') + '</div></div>' +
-      `<h2 class="ov-more">More views</h2>${tilesHTML(hidden)}</div>`;
+      `<h2 class="ov-more">More views <a data-open="views">See all views →</a></h2>${galleryStrip(hidden)}</div>`;
   });
+}
+
+/* ---------- quadrant views: Creativity vs Agentic Coding, Game Balance Judgment vs Agentic Coding ----------
+   Outside benchmark scores (FrontierCode-AA 2.0, ARC-AGI-3, Terminal-Bench) come from data/external.csv, published numbers
+   only (written by infographics/creativity-intelligence/export_external.py). A missing outside score on the agentic-coding axis
+   is estimated here by least squares, the rule of infographics/creativity-intelligence/data.py: from the model's published
+   outside scores, else from its Gamefeel Create/Debugging mean, training only on published scores. */
+const AGENTIC_EXCLUDE = ['Space Bunny', 'gpt-6-auto (astra+luna)'];   // user, 2026-11-30: left out of the creativity chart
+const EXT_KEYS = ['fc', 'arc', 'tb'];
+const EXT_NAME = { fc: 'FrontierCode-AA 2.0', arc: 'ARC-AGI-3', tb: 'Terminal-Bench 4.1' };
+const xnum = (v) => (v === '' || v == null ? null : Number(v));
+function lstsq(X, y) {   // ordinary least squares with the intercept in column 0 (normal equations, Gaussian elimination)
+  const k = X[0].length;
+  const M = Array.from({ length: k }, (_, i) => [...Array.from({ length: k }, (_, j) => X.reduce((a, r) => a + r[i] * r[j], 0)), X.reduce((a, r, n) => a + r[i] * y[n], 0)]);
+  for (let i = 0; i < k; i++) {
+    let p = i; for (let r = i + 1; r < k; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+    [M[i], M[p]] = [M[p], M[i]];
+    for (let r = 0; r < k; r++) if (r !== i) { const f = M[r][i] / M[i][i]; M[r] = M[r].map((v, j) => v - f * M[i][j]); }
+  }
+  return M.map((row, i) => row[k] / M[i][i]);
+}
+const byModel = () => { const m = new Map(); DATA.forEach((d) => { if (!m.has(d.model)) m.set(d.model, []); m.get(d.model).push(d); }); return m; };
+const maxOf = (rows, k) => { const v = rows.map((d) => d[k]).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
+const repRow = (rows) => rows.reduce((a, b) => ((b.avg ?? -1) > (a.avg ?? -1) ? b : a));   // icon, colour and id for a model's point
+
+function agenticPoints() {
+  const ext = new Map(EXTERNAL.filter((r) => r.fit_only !== 'yes').map((r) => [r.model, r]));
+  const recs = [];
+  for (const [m, rows] of byModel()) {
+    if (AGENTIC_EXCLUDE.includes(m)) continue;
+    const v = { create: maxOf(rows, 'create'), bugfix: maxOf(rows, 'bugfix'), gf: maxOf(rows, 'gamefeel'), ideas: maxOf(rows, 'ideas'), re: maxOf(rows, 're_combined') };
+    if (Object.values(v).some((x) => x == null)) continue;
+    const e = ext.get(m) || {};
+    recs.push({ model: m, rows, rep: repRow(rows), ...v, cb: (v.create + v.bugfix) / 2, fc: xnum(e.fc), arc: xnum(e.arc), tb: xnum(e.tb) });
+  }
+  const pool = recs.map((r) => ({ ...r })).concat(EXTERNAL.filter((r) => r.fit_only === 'yes').map((r) => ({ fc: xnum(r.fc), arc: xnum(r.arc), tb: xnum(r.tb), cb: null })));
+  recs.forEach((d) => {
+    const have = EXT_KEYS.filter((k) => d[k] != null); d.est = EXT_KEYS.filter((k) => d[k] == null);
+    d.est.forEach((t) => {
+      const preds = have.length ? have : ['cb'];
+      const train = pool.filter((p) => p[t] != null && preds.every((q) => p[q] != null));
+      const c = lstsq(train.map((p) => [1, ...preds.map((q) => p[q])]), train.map((p) => p[t]));
+      d[t] = Math.max(0, Math.min(100, c[0] + preds.reduce((a, q, i) => a + c[i + 1] * d[q], 0)));
+    });
+    d.x = (d.create + d.bugfix + d.fc + d.arc + d.tb) / 5; d.y = (d.gf + d.ideas + d.re) / 3;
+    d.mark = !d.est.length ? '' : d.est.length === 3 ? '**' : '*';
+    const sc = (k) => `${EXT_NAME[k]} ${d[k].toFixed(1)}${d.est.includes(k) ? ' (estimated)' : ''}`;
+    d.tip = `${d.model} · agentic coding ${d.x.toFixed(1)}: Create ${d.create}, Debugging ${d.bugfix}, ${EXT_KEYS.map(sc).join(', ')} · creativity ${d.y.toFixed(1)}: Gamefeel ${d.gf}, Ideas ${d.ideas}, RE ${d.re.toFixed(2)}`;
+  });
+  return recs;
+}
+const TB_SRC = { tb41: '', aa41: '*', aa40: '‡' };
+function balancePoints() {
+  const pts = [];
+  EXTERNAL.filter((r) => r.fit_only !== 'yes' && xnum(r.tb_re) != null).forEach((r) => {
+    const rows = DATA.filter((d) => d.model === r.model && d.re_combined != null); if (!rows.length) return;
+    const best = rows.reduce((a, b) => (b.re_combined > a.re_combined ? b : a));
+    const legacy = !!best.reLegacy, x = xnum(r.tb_re);
+    pts.push({ model: r.model, rows, rep: best, x, y: best.re_combined, mark: (legacy ? '†' : '') + (TB_SRC[r.tb_re_src] || ''),
+      tip: `${r.model} · RE combined ${best.re_combined.toFixed(2)}${best.effort ? ` (${best.effort})` : ''}${legacy ? ', estimated from the older v1.5.1 run' : ''} · Terminal-Bench ${x}${r.tb_re_src === 'aa41' ? ' (Artificial Analysis run)' : r.tb_re_src === 'aa40' ? ' (4.0, Artificial Analysis run)' : ''}` });
+  });
+  return pts;
+}
+const QUAD_AXES = {
+  agentic: { xmin: 0, xmax: 70, ymin: 0, ymax: 44, xticks: [0, 10, 20, 30, 40, 50, 60, 70], yticks: [0, 11, 22, 33, 44] },
+  balanceLog: { xmin: -6, xmax: 76, ymin: 0, ymax: 28, ylog: 1.5, xticks: [0, 10, 20, 30, 40, 50, 60, 70], yticks: [0, 1, 2, 5, 10, 20] },
+  balanceLin: { xmin: -6, xmax: 76, ymin: -1.5, ymax: 31.5, xticks: [0, 10, 20, 30, 40, 50, 60, 70], yticks: [0, 5, 10, 15, 20, 25, 30] },
+};
+function quadScale(ax, x0, y0, w, h) {   // data -> drawing coordinates; the RE axis can be ln(v + c), padded 4% at both ends
+  const X = (v) => x0 + ((v - ax.xmin) / (ax.xmax - ax.xmin)) * w;
+  if (!ax.ylog) return { X, Y: (v) => y0 + h - ((v - ax.ymin) / (ax.ymax - ax.ymin)) * h, midY: (ax.ymin + ax.ymax) / 2 };
+  const f = (v) => Math.log(Math.max(v, 0) + ax.ylog);
+  let lo = f(ax.ymin), hi = f(ax.ymax); const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  return { X, Y: (v) => y0 + h - ((f(v) - lo) / (hi - lo)) * h, midY: Math.exp((lo + hi) / 2) - ax.ylog };
+}
+function quadFig(o) {
+  const W = 1600, L = 176, PW = W - L - 54, PH = 860;
+  let s = frame(W, 10, o.title, o.lines);
+  FRAME_INFO.keepCase = true;   // the card title keeps its capitals (Creativity vs Agentic Coding)
+  const T = FRAME_INFO.y + 54, H = T + PH + 150;
+  s = s.replace('height="10"', `height="${H}"`);
+  const { X, Y, midY } = quadScale(o.axes, L, T, PW, PH);
+  const cx = X((o.axes.xmin + o.axes.xmax) / 2), cy = T + PH / 2;
+  s += '<defs><filter id="qsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="2.6" flood-color="#1b2434" flood-opacity=".16"/></filter></defs>';
+  const obstacles = [];
+  o.quads.forEach(([name, sub, col, c, flip]) => {
+    const x0 = c[1] === 'r' ? cx : L, x1 = c[1] === 'r' ? L + PW : cx, y0 = c[0] === 't' ? T : cy, y1 = c[0] === 't' ? cy : T + PH;
+    s += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${col}" fill-opacity=".055"/>`;
+    const right = c[1] === 'r', lx = right ? L + PW - 22 : L + 22, anc = right ? 'end' : 'start';
+    const ly = c[0] === 't' ? (flip ? cy - 58 : T + 46) : (flip ? cy + 46 : T + PH - 52);
+    s += `<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="26" font-weight="800" letter-spacing="3" fill="${col}">${esc(name)}</text>`;
+    s += `<text x="${lx}" y="${ly + 27}" text-anchor="${anc}" font-size="19" font-weight="600" fill="${C.soft}">${esc(sub)}</text>`;
+    const w = Math.max(19 * name.length, 10.4 * sub.length) + 12; obstacles.push([right ? lx - w : lx, ly - 28, right ? lx : lx + w, ly + 34]);
+  });
+  o.axes.xticks.forEach((v) => { s += `<text x="${X(v)}" y="${T + PH + 36}" font-size="19" font-weight="700" text-anchor="middle" fill="${C.faint}">${v}</text>`; });
+  o.axes.yticks.forEach((v) => { s += `<text x="${L - 16}" y="${Y(v) + 7}" font-size="19" font-weight="700" text-anchor="end" fill="${C.faint}">${v}</text>`; });
+  s += `<line x1="${cx}" y1="${T}" x2="${cx}" y2="${T + PH}" stroke="${C.faint}" stroke-width="2.5" stroke-dasharray="9 8"/><line x1="${L}" y1="${cy}" x2="${L + PW}" y2="${cy}" stroke="${C.faint}" stroke-width="2.5" stroke-dasharray="9 8"/>`;
+  s += `<rect x="${L}" y="${T}" width="${PW}" height="${PH}" rx="6" fill="none" stroke="${C.track}" stroke-width="2"/>`;
+  s += `<text x="${L + PW / 2}" y="${T + PH + 86}" text-anchor="middle" font-size="21" font-weight="800" letter-spacing="4" fill="${C.ink}">${esc(o.xlab)}</text>`;
+  s += `<text x="${L + PW / 2}" y="${T + PH + 118}" text-anchor="middle" font-size="19" font-weight="500" fill="${C.soft}">${esc(o.xsub)}</text>`;
+  s += `<text transform="translate(${L - 104} ${T + PH / 2}) rotate(-90)" text-anchor="middle" font-size="21" font-weight="800" letter-spacing="4" fill="${C.ink}">${esc(o.ylab)}</text>`;
+  s += `<text transform="translate(${L - 74} ${T + PH / 2}) rotate(-90)" text-anchor="middle" font-size="19" font-weight="500" fill="${C.soft}">${esc(o.ysub)}</text>`;
+  const pts = o.pts.map((p) => ({ ...p, tx: X(p.x), ty: Y(p.y) }));
+  if (!pts.length) return { W, H, body: s + emptyNote(W, T + PH / 2, 'No model is shown. Tick one in the model list.') };
+  // icons that would overlap are pushed apart and kept inside the plot; a dot marks each exact value
+  const R = 22, GAP = 2 * R + 5;
+  pts.forEach((p) => { p.px = p.tx; p.py = p.ty; });
+  for (let it = 0; it < 300; it++) {
+    let moved = false;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], dx = b.px - a.px, dy = b.py - a.py, d = Math.hypot(dx, dy) || 0.01;
+      if (d < GAP) { const push = (GAP - d) / 2, ux = dx / d, uy = dy / d; a.px -= ux * push; a.py -= uy * push; b.px += ux * push; b.py += uy * push; moved = true; }
+    }
+    pts.forEach((p) => {
+      const nx = Math.min(Math.max(p.px, L + R + 4), L + PW - R - 4), ny = Math.min(Math.max(p.py, T + R + 4), T + PH - R - 4);
+      if (nx !== p.px || ny !== p.py) { p.px = nx; p.py = ny; moved = true; }
+    });
+    if (!moved) break;
+  }
+  // names: beside their own icon when that cannot be read as another icon's; else further out with a leader line
+  const boxes = pts.map((p) => [p.px - R - 3, p.py - R - 3, p.px + R + 3, p.py + R + 3]).concat(obstacles);
+  const hit = (b) => boxes.some((q) => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3])) || b[0] < L + 5 || b[2] > L + PW - 5 || b[1] < T + 5 || b[3] > T + PH - 5;
+  const boxDist = (b, x, y) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
+  const ambiguous = (b, p) => { const own = boxDist(b, p.px, p.py); return pts.some((q) => q !== p && boxDist(b, q.px, q.py) < own + 8); };
+  const labels = [];
+  const crosses = (p, b) => {
+    const ex = Math.min(Math.max(p.px, b[0]), b[2]), ey = Math.min(Math.max(p.py, b[1]), b[3]);
+    for (let i = 1; i < 13; i++) {
+      const t = i / 13, sx = p.px + (ex - p.px) * t, sy = p.py + (ey - p.py) * t;
+      if (pts.some((q) => q !== p && Math.hypot(sx - q.px, sy - q.py) < R + 4)) return true;
+      if (labels.some((l) => sx > l.b[0] - 3 && sx < l.b[2] + 3 && sy > l.b[1] - 3 && sy < l.b[3] + 3)) return true;
+    }
+    return false;
+  };
+  const near = [[R + 8, 0, 'start'], [-R - 8, 0, 'end'], [0, -R - 11, 'middle'], [0, R + 22, 'middle'], [R + 5, -R + 2, 'start'], [R + 5, R - 2, 'start'],
+    [-R - 5, -R + 2, 'end'], [-R - 5, R - 2, 'end'], [R + 8, -16, 'start'], [R + 8, 16, 'start'], [-R - 8, -16, 'end'], [-R - 8, 16, 'end']];
+  const far = [];
+  [54, 76, 102, 136, 176].forEach((rad) => { for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, dx = rad * Math.cos(a), dy = -rad * Math.sin(a); far.push([dx, dy, dx > 10 ? 'start' : dx < -10 ? 'end' : 'middle']); } });
+  const crowd = (p) => pts.filter((q) => Math.hypot(q.px - p.px, q.py - p.py) < 150).length;
+  [...pts].sort((a, b) => crowd(b) - crowd(a)).forEach((p) => {
+    const w = 9.6 * p.model.length + 11 * p.mark.length + 6;
+    const box = ([dx, dy, anc]) => { const x0 = p.px + dx - (anc === 'end' ? w : anc === 'middle' ? w / 2 : 0); return [x0, p.py + dy - 12, x0 + w, p.py + dy + 8]; };
+    const pick = near.find((c) => !hit(box(c)) && !ambiguous(box(c), p)) || far.find((c) => !hit(box(c)) && !crosses(p, box(c)))
+      || far.find((c) => !hit(box(c))) || near.find((c) => !hit(box(c))) || far[far.length - 1];
+    const b = box(pick); boxes.push(b); labels.push({ p, c: pick, b });
+  });
+  let dots = '', leaders = '', icons = '', names = '';
+  pts.forEach((p) => {
+    if (Math.hypot(p.px - p.tx, p.py - p.ty) > 3) dots += `<line x1="${p.tx.toFixed(1)}" y1="${p.ty.toFixed(1)}" x2="${p.px.toFixed(1)}" y2="${p.py.toFixed(1)}" stroke="${p.rep.tint}" stroke-width="2"/><circle cx="${p.tx.toFixed(1)}" cy="${p.ty.toFixed(1)}" r="4" fill="${p.rep.tint}"/>`;
+  });
+  labels.forEach(({ p, c, b }) => {
+    if (Math.hypot(c[0], c[1]) > 49) {
+      const ex = Math.min(Math.max(p.px, b[0]), b[2]), ey = Math.min(Math.max(p.py, b[1]), b[3]), d = Math.hypot(ex - p.px, ey - p.py) || 1;
+      leaders += `<line x1="${(p.px + ((ex - p.px) / d) * (R + 2)).toFixed(1)}" y1="${(p.py + ((ey - p.py) / d) * (R + 2)).toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${C.faint}" stroke-width="1.6"/>`;
+    }
+    names += `<text x="${(p.px + c[0]).toFixed(1)}" y="${(p.py + c[1] + 6).toFixed(1)}" text-anchor="${c[2]}" font-size="17" font-weight="700" fill="${C.ink}" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${esc(p.model)}${p.mark ? `<tspan fill="#e58a00">${esc(p.mark)}</tspan>` : ''}</text>`;
+  });
+  pts.forEach((p) => {
+    icons += `<g data-m="${esc(p.rep.id)}" data-tip="${esc(p.tip)}"><rect x="${(p.px - R).toFixed(1)}" y="${(p.py - R).toFixed(1)}" width="${2 * R}" height="${2 * R}" rx="13" fill="#ffffff" stroke="#e3e8f1" stroke-width="1.5" filter="url(#qsh)"/>` +
+      iconSvg(p.rep, +(p.px - 15).toFixed(1), +(p.py - 15).toFixed(1), 30) + '</g>';
+  });
+  return { W, H, body: s + dots + leaders + icons + names, midY };
+}
+const visibleOnly = (pts, hidden) => pts.filter((p) => p.rows.some((d) => !hidden.has(d.id)));
+function agenticFig(hidden) {
+  const pts = visibleOnly(agenticPoints(), hidden);
+  const n1 = pts.filter((p) => p.mark === '*').length, n2 = pts.filter((p) => p.mark === '**').length;
+  return quadFig({
+    title: 'Creativity vs Agentic Coding',
+    lines: [`Creativity: Gamefeel, Ideas and RE. Agentic coding: Gamefeel Create and Debugging, FrontierCode, ARC-AGI-3, Terminal-Bench. ${pts.length} models.`,
+      'Creativity is the mean of the Gamefeel Benchmark Gamefeel, Ideas and RE (combined) scores.',
+      'Agentic coding is the mean of five: Gamefeel Create, Gamefeel Debugging, FrontierCode-AA 2.0, ARC-AGI-3 and Terminal-Bench 4.1.',
+      `* (${n1}) One or two of the three outside scores are not published: estimated by least squares from the ones that are.`,
+      `** (${n2}) None of the three is published: all estimated from the Gamefeel Create/Debugging mean. Read these as rough positions.`,
+      'Each model once, at its best score per benchmark across effort levels. Lines at the middle of each axis (35 and 22).',
+      'Sources, Nov 2026: FrontierCode-AA 2.0, Artificial Analysis via Klu / BenchLeader. ARC-AGI-3, arcprize.org (Standard).',
+      'Terminal-Bench 4.1, BenchLM / Snorkel (agent harnesses). Hover a model for every score behind its position.'],
+    axes: QUAD_AXES.agentic, pts,
+    quads: [['VISIONARIES', 'smart and creative', '#2f6df0', 'tr', true], ['DREAMERS', 'creative, less capable', '#9b51e0', 'tl'],
+      ['TECHNICIANS', 'capable, less creative', '#16874b', 'br'], ['NOT THERE YET', 'neither, for now', '#7c8799', 'bl']],
+    xlab: 'AGENTIC CODING →', xsub: '⅕ Gamefeel Create + ⅕ Gamefeel Debugging + ⅕ FrontierCode-AA 2.0 + ⅕ ARC-AGI-3 + ⅕ Terminal-Bench 4.1',
+    ylab: 'CREATIVITY →', ysub: '⅓ Gamefeel + ⅓ Ideas + ⅓ RE (Gamefeel Benchmark)',
+  });
+}
+function balanceFig(hidden, log = true) {
+  const pts = visibleOnly(balancePoints(), hidden);
+  const ax = log ? QUAD_AXES.balanceLog : QUAD_AXES.balanceLin, mid = quadScale(ax, 0, 0, 1, 1).midY;
+  return quadFig({
+    title: 'Game Balance Judgment vs Agentic Coding',
+    lines: [`Gamefeel RE (how well a model judges game balance proposals) against Terminal-Bench 4.1. ${pts.length} models.`,
+      `RE is each model's best RE combined across effort levels; † that best score is estimated from the older v1.5.1 run.`,
+      'Terminal-Bench 4.1 is the BenchLM / Snorkel leaderboard (agent harnesses), best result per model.',
+      '* Not on that leaderboard: Artificial Analysis\'s own 4.1 run. Stepfun Step 5 uses the "Step 5 Preview" result.',
+      '‡ No 4.1 result: Artificial Analysis\'s 4.0 run. GPT-6.1 and 6.2 RE come from the semi-private RE subset.',
+      log ? `RE axis on a gentle log scale, ln(RE + 1.5). Lines at the middle of each axis: Terminal-Bench 35, RE about ${mid.toFixed(1)}.`
+        : `RE axis linear. Lines at the middle of each axis: Terminal-Bench 35, RE ${mid}.`],
+    axes: ax, pts,
+    quads: [['ALL-ROUNDERS', 'good judges, strong agents', '#2f6df0', 'tr', log], ['BALANCE CRITICS', 'good judges, weaker agents', '#9b51e0', 'tl'],
+      ['AGENTS', 'strong agents, weak judges', '#16874b', 'br'], ['NOT THERE YET', 'neither, for now', '#7c8799', 'bl']],
+    xlab: 'TERMINAL-BENCH 4.1 →', xsub: '% of agentic terminal tasks solved (best result per model)',
+    ylab: 'GAMEFEEL RE →', ysub: `Reverse-evaluation: how well a model judges game balance proposals${log ? ' (log scale)' : ''}`,
+  });
+}
+function quadMini(pts, ax) {   // gallery preview: the four quadrants and a dot per model in its lab's colour
+  if (!pts.length) return '';
+  const { X, Y } = quadScale(ax, 8, 6, 224, 80);
+  const cx = X((ax.xmin + ax.xmax) / 2), cy = 46;
+  return `<svg class="msc" viewBox="0 0 240 92"><rect x="${cx}" y="6" width="${232 - cx}" height="40" fill="#2f6df0" fill-opacity=".08"/><rect x="8" y="6" width="${cx - 8}" height="40" fill="#9b51e0" fill-opacity=".07"/>` +
+    `<rect x="${cx}" y="46" width="${232 - cx}" height="40" fill="#16874b" fill-opacity=".07"/><rect x="8" y="46" width="${cx - 8}" height="40" fill="#7c8799" fill-opacity=".06"/>` +
+    `<path d="M${cx} 6V86M8 ${cy}H232" stroke="${C.faint}" stroke-width="1" stroke-dasharray="3 3"/>` +
+    pts.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.4" fill="${p.rep.tint}"/>`).join('') + '</svg>';
+}
+/* ---------- More views: one gallery of every extra chart; a card opens its view, "← More views" comes back ---------- */
+const GALLERY = [
+  ['Model comparisons', ['agentic', 'balance', 'glance', 'general']],
+  ['Reverse evaluation', ['rehelp', 'released', 'explorer/re/score/blind-hard-human']],
+  ['Cost, size and speed', ['explorer/overall/p2p', 'explorer/overall/size', 'speed/tps', 'effort']],
+  ['Over time', ['progress']],
+];
+function galleryCards(hidden) {
+  const tiles = Object.fromEntries(tilesHTML(hidden, true).map((t) => [t.go, t]));
+  tiles.agentic = { go: 'agentic', title: 'Creativity vs Agentic Coding', sub: 'Gamefeel creativity against agentic coding benchmarks', body: quadMini(visibleOnly(agenticPoints(), hidden), QUAD_AXES.agentic) };
+  tiles.balance = { go: 'balance', title: 'Game Balance Judgment vs Agentic Coding', sub: 'Gamefeel RE against Terminal-Bench 4.1', body: quadMini(visibleOnly(balancePoints(), hidden), QUAD_AXES.balanceLog) };
+  return tiles;
+}
+const cardHTML = (t) => `<button type="button" class="tile" data-open="${t.go}"><span class="th"><b>${esc(t.title)}</b><span class="arrow">↗</span></span><small>${esc(t.sub)}</small><div class="tb">${t.body}</div></button>`;
+function galleryHTML(hidden) {
+  const tiles = galleryCards(hidden);
+  return '<div class="gal"><header class="gal-head"><h1>More views</h1><p>Every extra chart in one place. Pick one to open it; the <b>← More views</b> button above each chart brings you back here.</p></header>' +
+    GALLERY.map(([group, keys]) => { const cards = keys.filter((k) => tiles[k]).map((k) => cardHTML(tiles[k])).join(''); return cards ? `<section class="gal-g"><h2>${esc(group)}</h2><div class="tiles">${cards}</div></section>` : ''; }).join('') + '</div>';
+}
+function galleryStrip(hidden) {   // the Overview's More views: the same cards, without the group headings
+  const tiles = galleryCards(hidden);
+  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k]).map((k) => cardHTML(tiles[k])).join('')}</div>`;
 }
 
 /* ---------- method / how it works page ---------- */
@@ -1639,7 +1878,7 @@ const TOP3 = () => DATA.filter((d) => d.complete).sort((a, b) => b.avg - a.avg).
 const state = {
   tab: 'overview', scope: 'overall', mode: 'score', metric: 'tps', reView: 'combined', reLook: 'classic', methodSec: '',
   sort: { key: 'avg', dir: -1 }, hidden: new Set(), prof: new Set(), spot: null, labFilter: 'all',
-  openOnly: false, q: '',
+  openOnly: false, q: '', reLog: true,
   gsort: { key: 'avg', dir: -1 }, hsort: { key: 'gain', dir: -1 }, rsort: { key: 'gap', dir: -1 }, rmode: 'pts', asort: { key: 'gap', dir: -1 }, emetric: 'avg', gmetric: 'avg',
 };
 
@@ -1655,6 +1894,7 @@ function buildCurrent() {
   const phone = isPhone();
   const hidden = viewHidden();
   if (state.tab === 'overview') return { html: overviewHTML(hidden) };
+  if (state.tab === 'views') return { html: galleryHTML(hidden) };
   if (phone && state.tab === 'explorer' && state.mode === 'score') return { html: rankListHTML(state.scope, hidden) };
   switch (state.tab) {
     case 'glance': return { html: glanceHTML(state.gsort, hidden) };
@@ -1663,6 +1903,8 @@ function buildCurrent() {
     case 'effort': return { html: effortHTML(state.emetric, hidden) };
     case 'general': return { html: generalHTML(state.gmetric, state.asort, hidden) };
     case 'progress': return { html: progressHTML(hidden) };
+    case 'agentic': return agenticFig(hidden);
+    case 'balance': return balanceFig(hidden, state.reLog);
     case 'overview': return overviewFig(hidden);
     case 'explorer': return state.mode === 'score' ? (state.scope === 're' && state.reLook === 'board' ? reBoardFig(hidden)
       : state.scope === 're' && state.reView === 'blind-hard-human' ? reBlindHardHumanFig(hidden)
@@ -1714,8 +1956,11 @@ function controlsHTML() {
       return '<span class="slim-cap"><span class="desk-only">Full ledger · click any column heading to sort</span><span class="mob-only">Full ledger</span></span>';
     case 'method':
       return '<span class="crumb">Methodology</span><span class="crumb-sub">How Reverse-Evaluation and Visuals are scored</span>';
-    case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress':
-      return `<button type="button" class="crumb-btn" data-open-menu="1" title="Switch view"><span class="crumb-k">☰ More views</span><span class="crumb-sep">·</span><span>${esc(EXTRA.find((e) => e[0] === state.tab)[1])}</span></button>`;
+    case 'views':
+      return '<span class="slim-cap">More views</span>';
+    case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance':
+      return `<button type="button" class="crumb-btn" data-goto="views" title="Back to every extra chart"><span class="crumb-k">← More views</span><span class="crumb-sep">·</span><span>${esc(EXTRA.find((e) => e[0] === state.tab)[1])}</span></button>` +
+        (state.tab === 'balance' ? `<div class="modes" role="group" aria-label="RE scale"><span class="seg-cap">RE scale</span>${[['1', 'Log'], ['0', 'Linear']].map(([v, l]) => `<button type="button" data-relog="${v}" class="${String(+state.reLog) === v ? 'on' : ''}" aria-pressed="${String(+state.reLog) === v}">${l}</button>`).join('')}</div>` : '');
     default: return '';
   }
 }
@@ -1773,7 +2018,7 @@ function render() {
   RE_VIEW = state.tab === 'explorer' && state.scope === 're' ? state.reView : 'combined';
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
   const isProf = state.tab === 'profiles';
-  const isSlim = state.tab === 'overview' || state.tab === 'ledger';
+  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views';
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
     : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>`;
@@ -1785,7 +2030,7 @@ function render() {
   const sentence = (t) => { const x = t.toLowerCase().replace(/\bre\b/g, 'RE').replace(/\bgci\b/g, 'GCI'); return x[0].toUpperCase() + x.slice(1); };
   const fi = FRAME_INFO, y0 = fi ? fi.y : 0;
   $('#stage').innerHTML = f.html ? `<div class="fig sections">${f.html}</div>`
-    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead"><h2>${esc(sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
+    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead"><h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
       (fi.lines.length > 1 ? `<details><summary>How to read this chart</summary>${fi.lines.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}</details>` : '') +
       `</header><svg viewBox="0 ${y0} ${f.W} ${f.H - y0}" xmlns="http://www.w3.org/2000/svg">${f.body}</svg></section></div>`;
   // the crop sits just below the title block; a chart label that reaches above it (the radar's top axis) moves the crop up
@@ -1832,6 +2077,7 @@ function readHash() {
     if (a === 're') { state.reLook = c === 'board' ? 'board' : 'classic'; state.reView = RE_VIEWS.includes(c) ? c : 'combined'; }
   }
   if (tab === 'speed' && (a === 'min' || a === 'tps')) state.metric = a;
+  if (tab === 'balance') state.reLog = a !== 'linear';
   if (tab === 'method') state.methodSec = (a === 're' || a === 'visuals') ? a : '';
 }
 function urlWithHash(h) {
@@ -1846,6 +2092,7 @@ function writeHash() {
     else if (state.scope === 're' && state.reView !== 'combined' && activeReViews().includes(state.reView)) h += `/${state.reView}`;
   }
   if (state.tab === 'speed') h += `/${state.metric}`;
+  if (state.tab === 'balance' && !state.reLog) h += '/linear';
   if (state.tab === 'method' && state.methodSec) h += `/${state.methodSec}`;
   history.replaceState(null, '', urlWithHash(h));
 }
@@ -1929,6 +2176,7 @@ const toggle = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
 
 /* ---------- events ---------- */
 const TAB_ICON = {
+  views: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M10 2.8 17.4 6.8 10 10.8 2.6 6.8Z"/><path d="M2.6 10.3 10 14.3 17.4 10.3"/><path d="M2.6 13.6 10 17.6 17.4 13.6"/></svg>',
   overview: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="3" width="5.8" height="5.8" rx="1.4"/><rect x="11.2" y="3" width="5.8" height="5.8" rx="1.4"/><rect x="3" y="11.2" width="5.8" height="5.8" rx="1.4"/><rect x="11.2" y="11.2" width="5.8" height="5.8" rx="1.4"/></svg>',
   explorer: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 16v-4.5M10 16V5M15 16V9.5"/></svg>',
   profiles: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><polygon points="10,2.8 17,7.8 14.3,16.2 5.7,16.2 3,7.8"/></svg>',
@@ -1936,8 +2184,9 @@ const TAB_ICON = {
   ledger: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg>',
   method: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h5a2 2 0 0 1 2 2v9.5a1.5 1.5 0 0 0-1.5-1.5h-5.5zM16.5 4.5h-5a2 2 0 0 0-2 2v9.5a1.5 1.5 0 0 1 1.5-1.5h5.5z"/></svg>',
 };
-const HEADER_TABS = ['overview', 'explorer', 'profiles', 'ledger'];   // Speed and Method are in the ☰ menu (keys 4 and 6 still work)
-$('#tabs').innerHTML = TABS.map(([k, l], i) => (!HEADER_TABS.includes(k) ? '' : `<button type="button" data-tab="${k}"><span class="tab-ico" aria-hidden="true">${TAB_ICON[k] || ''}</span><span class="tab-lbl">${l}</span><kbd>${i + 1}</kbd></button>`)).join('');
+const HEADER_TABS = ['overview', 'explorer', 'profiles', 'ledger', 'views'];   // Speed and Method are in the ☰ menu (keys 4 and 6 still work)
+const HEADER_LABEL = { views: 'More' };   // user, 2026-11-30: the header says More; the menu and the page keep More views
+$('#tabs').innerHTML = TABS.map(([k, l], i) => (!HEADER_TABS.includes(k) ? '' : `<button type="button" data-tab="${k}"><span class="tab-ico" aria-hidden="true">${TAB_ICON[k] || ''}</span><span class="tab-lbl">${HEADER_LABEL[k] || l}</span><kbd>${i + 1}</kbd></button>`)).join('');
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   state.tab = b.dataset.tab; render();
@@ -1947,6 +2196,8 @@ $('#controls').addEventListener('click', (e) => {
   const ds = b.dataset;
   if (ds.openMenu) { e.stopPropagation(); setMenu($('#menu').hidden); return; }
   if (ds.msec) { state.methodSec = ds.msec; render(); return; }
+  if (ds.goto) { state.tab = ds.goto; render(); return; }
+  if (ds.relog) { state.reLog = ds.relog === '1'; render(); return; }
   if (ds.scope) state.scope = ds.scope;
   else if (ds.mode) state.mode = ds.mode;
   else if (ds.review) state.reView = ds.review;
@@ -2049,10 +2300,12 @@ $('#stage').addEventListener('mousemove', (e) => {
 });
 $('#stage').addEventListener('mouseleave', () => { tip.style.opacity = 0; });
 /* ☰ menu: every section, the five tabs first, then the extra views */
-/* ☰ menu: the six main views on the left, the extra views on the right (one column on phones) */
-const MENU_SUB = { overview: 'Top models, leaderboard, every view', explorer: 'Scores, price and size by category', profiles: 'Seven scores as one shape per model', speed: 'Tokens per second, minutes per task', ledger: 'Every column for every entry', method: 'How RE and Visuals are scored' };
+/* ☰ menu: the main views; every extra chart sits behind the one More views entry (the gallery) */
+const MENU_SUB = { views: 'Every extra chart, in one gallery', overview: 'Top models, leaderboard, every view', explorer: 'Scores, price and size by category', profiles: 'Seven scores as one shape per model', speed: 'Tokens per second, minutes per task', ledger: 'Every column for every entry', method: 'How RE and Visuals are scored' };
 const sv = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const EXTRA_ICON = {
+  agentic: sv('<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M10 3v14M3 10h14"/><circle cx="13.6" cy="6.4" r="1.3"/><circle cx="6.4" cy="13.4" r="1.3"/>'),
+  balance: sv('<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M10 3v14M3 10h14"/><circle cx="14" cy="6" r="1.3"/><circle cx="12.6" cy="13.2" r="1.3"/>'),
   glance: sv('<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M3 8h14M3 12.5h14M8 3v14M12.5 3v14"/>'),
   rehelp: sv('<path d="M4 16V10M10 16V6M16 16V3"/><path d="M8 8l2-2 2 2"/>'),
   released: sv('<rect x="3" y="4" width="14" height="11" rx="2.5"/><path d="M3 8h14M7 15v2M13 15v2"/>'),
@@ -2061,9 +2314,9 @@ const EXTRA_ICON = {
   progress: sv('<path d="M3 15l4.5-4.5 3 3L17 6"/><path d="M13 6h4v4"/>'),
 };
 function renderMenu() {
-  const item = (k, l, sub, ico, key) => `<button type="button" data-goto="${k}" class="${state.tab === k ? 'on' : ''}"><span class="mi">${ico || ''}</span><span class="mt"><b>${esc(l)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${key <= 9 ? `<kbd>${key}</kbd>` : ''}</button>`;
+  const item = (k, l, sub, ico, key) => `<button type="button" data-goto="${k}" class="${state.tab === k || (k === 'views' && EXTRA_KEYS.includes(state.tab)) ? 'on' : ''}"><span class="mi">${ico || ''}</span><span class="mt"><b>${esc(l)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${key <= 9 ? `<kbd>${key}</kbd>` : ''}</button>`;
   $('#menu').innerHTML = `<div class="mcol"><div class="mhead">Views</div>${TABS.map(([k, l], i) => item(k, l, MENU_SUB[k], TAB_ICON[k], i + 1)).join('')}</div>` +
-    `<div class="mcol"><div class="mhead">More views</div>${EXTRA.map(([k, l, sub], i) => item(k, l, sub, EXTRA_ICON[k], i + 7)).join('')}</div>`;
+    '';   // user, 2026-11-30: the extra charts are one entry (More views, the gallery), not listed one by one
 }
 const setMenu = (open) => { $('#menu').hidden = !open; $('#menuBtn').setAttribute('aria-expanded', String(open)); if (open) setVerMenu(false); };
 const setVerMenu = (open) => { const m = $('#verMenu'), b = $('#verBtn'); if (!m || !b) return; m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) { $('#menu').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } };
@@ -2117,6 +2370,8 @@ const EXPORTS = [
   { name: 'view-general-capability-overall', build: () => ({ html: generalHTML('avg', { key: 'gap', dir: -1 }, NONE) }) },
   { name: 'view-general-capability-re', build: () => ({ html: generalHTML('re', { key: 'gap', dir: -1 }, NONE) }) },
   { name: 'view-progress-gci', build: () => ({ html: progressHTML(NONE) }) },
+  { name: 'view-creativity-vs-agentic-coding', build: () => agenticFig(NONE) },
+  { name: 'view-balance-judgment-vs-agentic-coding', build: () => balanceFig(NONE, true) },
 ];
 window.renderExport = (name) => {
   const e = EXPORTS.find((x) => x.name === name);
@@ -2146,7 +2401,7 @@ window.renderExport = (name) => {
    export script can wait for it. */
 async function init() {
   try {
-    ({ rows: DATA, icons: ICONS, labs: LABS_MAP, meta: META, versions: VERSIONS } = await loadData());
+    ({ rows: DATA, icons: ICONS, labs: LABS_MAP, meta: META, versions: VERSIONS, external: EXTERNAL } = await loadData());
   } catch (err) {
     console.error(err);
     $('#stage').innerHTML = `<div class="fig"><p class="notice">The data could not be loaded (${esc(err.message)}). ` +
