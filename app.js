@@ -1701,10 +1701,18 @@ function quadScale(ax, x0, y0, w, h) {   // data -> drawing coordinates; the RE 
 }
 function quadFig(o) {
   const W = 1600, L = 176, PW = W - L - 54, PH = 860;
-  let s = frame(W, 10, o.title, o.lines);
+  let s = frame(W, 10, o.title, o.exp ? o.lines.slice(0, 1) : o.lines);
   FRAME_INFO.keepCase = true;   // the card title keeps its capitals (Creativity vs Agentic Coding)
-  const T = FRAME_INFO.y + 54, H = T + PH + 150;
+  const T = FRAME_INFO.y + 54;
+  // an exported image carries its notes small at the bottom (user, 2026-11-30); on the site they sit under "How to read this chart"
+  const notes = o.exp ? o.lines.slice(1).flatMap((t) => wrapText(t, 18, 500, W - 128)) : [];
+  const H = T + PH + 150 + (notes.length ? 66 + notes.length * 27 : 0);
   s = s.replace('height="10"', `height="${H}"`);
+  if (notes.length) {
+    const ny = T + PH + 178;
+    s += `<line x1="64" y1="${ny - 8}" x2="${W - 64}" y2="${ny - 8}" stroke="${C.track}" stroke-width="2"/>`;
+    notes.forEach((t, i) => { s += `<text x="64" y="${ny + 26 + i * 27}" font-size="18" font-weight="500" fill="${C.soft}">${esc(t)}</text>`; });
+  }
   const { X, Y, midY } = quadScale(o.axes, L, T, PW, PH);
   const cx = X((o.axes.xmin + o.axes.xmax) / 2), cy = T + PH / 2;
   s += '<defs><filter id="qsh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="2.6" flood-color="#1b2434" flood-opacity=".16"/></filter></defs>';
@@ -1788,19 +1796,19 @@ function quadFig(o) {
   return { W, H, body: s + dots + leaders + icons + names, midY };
 }
 const visibleOnly = (pts, hidden) => pts.filter((p) => p.rows.some((d) => !hidden.has(d.id)));
-function agenticFig(hidden) {
+function agenticFig(hidden, exp = false) {
   const pts = visibleOnly(agenticPoints(), hidden);
   const n1 = pts.filter((p) => p.mark === '*').length, n2 = pts.filter((p) => p.mark === '**').length;
   return quadFig({
     title: 'Creativity vs Agentic Coding',
-    lines: [`Creativity: Gamefeel, Ideas and RE. Agentic coding: Gamefeel Create and Debugging, FrontierCode, ARC-AGI-3, Terminal-Bench. ${pts.length} models.`,
+    exp, lines: [`Gamefeel creativity against five agentic coding benchmarks. ${pts.length} models${exp ? '' : '; hover one for every score behind it'}.`,
       'Creativity is the mean of the Gamefeel Benchmark Gamefeel, Ideas and RE (combined) scores.',
       'Agentic coding is the mean of five: Gamefeel Create, Gamefeel Debugging, FrontierCode-AA 2.0, ARC-AGI-3 and Terminal-Bench 4.1.',
       `* (${n1}) One or two of the three outside scores are not published: estimated by least squares from the ones that are.`,
       `** (${n2}) None of the three is published: all estimated from the Gamefeel Create/Debugging mean. Read these as rough positions.`,
       'Each model once, at its best score per benchmark across effort levels. Lines at the middle of each axis (35 and 22).',
       'Sources, Nov 2026: FrontierCode-AA 2.0, Artificial Analysis via Klu / BenchLeader. ARC-AGI-3, arcprize.org (Standard).',
-      'Terminal-Bench 4.1, BenchLM / Snorkel (agent harnesses). Hover a model for every score behind its position.'],
+      `Terminal-Bench 4.1, BenchLM / Snorkel (agent harnesses).${exp ? '' : ' Hover a model for every score behind its position.'}`],
     axes: QUAD_AXES.agentic, pts,
     quads: [['VISIONARIES', 'smart and creative', '#2f6df0', 'tr', true], ['DREAMERS', 'creative, less capable', '#9b51e0', 'tl'],
       ['TECHNICIANS', 'capable, less creative', '#16874b', 'br'], ['NOT THERE YET', 'neither, for now', '#7c8799', 'bl']],
@@ -1808,12 +1816,12 @@ function agenticFig(hidden) {
     ylab: 'CREATIVITY →', ysub: '⅓ Gamefeel + ⅓ Ideas + ⅓ RE (Gamefeel Benchmark)',
   });
 }
-function balanceFig(hidden, log = true) {
+function balanceFig(hidden, log = true, exp = false) {
   const pts = visibleOnly(balancePoints(), hidden);
   const ax = log ? QUAD_AXES.balanceLog : QUAD_AXES.balanceLin, mid = quadScale(ax, 0, 0, 1, 1).midY;
   return quadFig({
     title: 'Game Balance Judgment vs Agentic Coding',
-    lines: [`Gamefeel RE (how well a model judges game balance proposals) against Terminal-Bench 4.1. ${pts.length} models.`,
+    exp, lines: [`How well a model judges game balance proposals (Gamefeel RE) against Terminal-Bench 4.1. ${pts.length} models.`,
       `RE is each model's best RE combined across effort levels; † that best score is estimated from the older v1.5.1 run.`,
       'Terminal-Bench 4.1 is the BenchLM / Snorkel leaderboard (agent harnesses), best result per model.',
       '* Not on that leaderboard: Artificial Analysis\'s own 4.1 run. Stepfun Step 5 uses the "Step 5 Preview" result.',
@@ -2370,8 +2378,8 @@ const EXPORTS = [
   { name: 'view-general-capability-overall', build: () => ({ html: generalHTML('avg', { key: 'gap', dir: -1 }, NONE) }) },
   { name: 'view-general-capability-re', build: () => ({ html: generalHTML('re', { key: 'gap', dir: -1 }, NONE) }) },
   { name: 'view-progress-gci', build: () => ({ html: progressHTML(NONE) }) },
-  { name: 'view-creativity-vs-agentic-coding', build: () => agenticFig(NONE) },
-  { name: 'view-balance-judgment-vs-agentic-coding', build: () => balanceFig(NONE, true) },
+  { name: 'view-creativity-vs-agentic-coding', build: () => agenticFig(NONE, true) },
+  { name: 'view-balance-judgment-vs-agentic-coding', build: () => balanceFig(NONE, true, true) },
 ];
 window.renderExport = (name) => {
   const e = EXPORTS.find((x) => x.name === name);
