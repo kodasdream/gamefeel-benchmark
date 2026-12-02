@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-30 14:55",
-  "entries": 75,
+  "updated": "2026-12-02 20:43",
+  "entries": 76,
   "standard": "v1.5.3",
   "score_keys": [
     "create",
@@ -16,8 +16,8 @@
   "gci": {
     "base": "v1.5",
     "standard": "v1.5.3",
-    "a": 1.0628,
-    "b": 0.126,
+    "a": 1.0638,
+    "b": 0.103,
     "r2": 0.9999,
     "anchors": 33,
     "chain": [
@@ -157,12 +157,12 @@
       },
       {
         "id": "v1.5.3",
-        "date": "2026-11-30",
-        "entries": 75,
+        "date": "2026-12-02",
+        "entries": 76,
         "step_note": "Locked 400-card Hard set, 50 more human ratings, every card priced.",
         "gci_fit": {
-          "a": 1.0628,
-          "b": 0.126,
+          "a": 1.0638,
+          "b": 0.103,
           "r2": 0.9999,
           "anchors": 33,
           "ref": "v1.5.2"
@@ -172,10 +172,10 @@
           "to": "v1.5.3",
           "anchors": 33,
           "mean_from": 36.01,
-          "mean_to": 36.01,
-          "delta_mean": 0.01,
-          "delta_median": 0.0,
-          "ratio": 1.0002,
+          "mean_to": 36.0,
+          "delta_mean": -0.0,
+          "delta_median": -0.01,
+          "ratio": 0.9999,
           "r2": 0.9999
         }
       }
@@ -191,16 +191,16 @@
     },
     "scale": {
       "re_blind": 1.0,
-      "re_blind_hard": 0.2326,
-      "re_assisted": 1.7739,
-      "re_assisted_hard": 0.5338,
+      "re_blind_hard": 0.2505,
+      "re_assisted": 1.7079,
+      "re_assisted_hard": 0.5418,
       "re_released": 2.5048
     },
     "pairs": {
-      "re_blind": 27,
-      "re_blind_hard": 27,
-      "re_assisted": 21,
-      "re_assisted_hard": 21,
+      "re_blind": 28,
+      "re_blind_hard": 28,
+      "re_assisted": 22,
+      "re_assisted_hard": 22,
       "re_released": 20
     },
     "legacy": 44,
