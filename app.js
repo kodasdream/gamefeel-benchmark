@@ -96,7 +96,7 @@ const SUBCATEGORY_LIST = SCOPES.slice(1).map(([k, l]) => (k === 're' ? `${l} (co
 const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['views', 'More views']];
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
-const NEW_MODELS = ['Sonnet-next'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
+const NEW_MODELS = ['Opus-Next (d38)'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
 const isNew = (d) => !META.is_historical && (NEW_MODELS.includes(d.model) || NEW_MODELS.includes(`${d.model} · ${d.effort}`));   // a bare name tags every effort level; 'Name · Effort' tags one
 const isWarn = (d) => /qoduck|qohawk/i.test(d.model);   // kept permanently: an orange ! in a triangle over their results
 const WARN_C = '#f08c00';
@@ -1700,7 +1700,7 @@ function quadScale(ax, x0, y0, w, h) {   // data -> drawing coordinates; the RE 
   return { X, Y: (v) => y0 + h - ((f(v) - lo) / (hi - lo)) * h, midY: Math.exp((lo + hi) / 2) - ax.ylog };
 }
 function quadFig(o) {
-  const W = 1600, L = 176, PW = W - L - 54, PH = 860;
+  const W = 1600, L = 150, PW = W - 2 * L, PH = 860;   // equal margins: the plot sits centred on the image (user, 2026-11-30)
   let s = frame(W, 10, o.title, o.exp ? o.lines.slice(0, 1) : o.lines);
   FRAME_INFO.keepCase = true;   // the card title keeps its capitals (Creativity vs Agentic Coding)
   const T = FRAME_INFO.y + 54;
@@ -1732,8 +1732,8 @@ function quadFig(o) {
   s += `<rect x="${L}" y="${T}" width="${PW}" height="${PH}" rx="6" fill="none" stroke="${C.track}" stroke-width="2"/>`;
   s += `<text x="${L + PW / 2}" y="${T + PH + 86}" text-anchor="middle" font-size="21" font-weight="800" letter-spacing="4" fill="${C.ink}">${esc(o.xlab)}</text>`;
   s += `<text x="${L + PW / 2}" y="${T + PH + 118}" text-anchor="middle" font-size="19" font-weight="500" fill="${C.soft}">${esc(o.xsub)}</text>`;
-  s += `<text transform="translate(${L - 104} ${T + PH / 2}) rotate(-90)" text-anchor="middle" font-size="21" font-weight="800" letter-spacing="4" fill="${C.ink}">${esc(o.ylab)}</text>`;
-  s += `<text transform="translate(${L - 74} ${T + PH / 2}) rotate(-90)" text-anchor="middle" font-size="19" font-weight="500" fill="${C.soft}">${esc(o.ysub)}</text>`;
+  s += `<text transform="translate(${L - 92} ${T + PH / 2}) rotate(-90)" text-anchor="middle" font-size="21" font-weight="800" letter-spacing="4" fill="${C.ink}">${esc(o.ylab)}</text>`;
+  s += `<text transform="translate(${L - 64} ${T + PH / 2}) rotate(-90)" text-anchor="middle" font-size="19" font-weight="500" fill="${C.soft}">${esc(o.ysub)}</text>`;
   const pts = o.pts.map((p) => ({ ...p, tx: X(p.x), ty: Y(p.y) }));
   if (!pts.length) return { W, H, body: s + emptyNote(W, T + PH / 2, 'No model is shown. Tick one in the model list.') };
   // icons that would overlap are pushed apart and kept inside the plot; a dot marks each exact value
