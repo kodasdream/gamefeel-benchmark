@@ -97,6 +97,9 @@ const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', '
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
 const NEW_MODELS = ['Opus-Next (d38)'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
+// Unticked in the model list when the page opens, and left out of every export (user, 2026-12-02: a model swarm, not a single model)
+const DEFAULT_OFF = ['gpt-6-astra-pro'];
+const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model);
 const isNew = (d) => !META.is_historical && (NEW_MODELS.includes(d.model) || NEW_MODELS.includes(`${d.model} · ${d.effort}`));   // a bare name tags every effort level; 'Name · Effort' tags one
 const isWarn = (d) => /qoduck|qohawk/i.test(d.model);   // kept permanently: an orange ! in a triangle over their results
 const WARN_C = '#f08c00';
@@ -2172,7 +2175,9 @@ async function switchVersion(verId) {
   META = bundle.meta;
   deriveFields();
   const validIds = new Set(DATA.map((d) => d.id));
-  state.hidden = new Set([...state.hidden].filter((id) => validIds.has(id)));
+  // a model that is off by default stays off across versions, even through one that does not have it
+  const offIds = new Set((LATEST_BUNDLE ? LATEST_BUNDLE.rows : []).filter(isDefaultOff).map((d) => d.id));
+  state.hidden = new Set([...state.hidden].filter((id) => validIds.has(id) || offIds.has(id)));
   const keptProf = [...state.prof].filter((id) => validIds.has(id));
   state.prof = new Set(keptProf.length ? keptProf : TOP3());
   if (!activeReViews().includes(state.reView)) state.reView = 'combined';
@@ -2386,11 +2391,12 @@ window.renderExport = (name) => {
   if (!e) throw new Error('unknown export ' + name);
   const keepData = DATA, keepMeta = META;
   if (LATEST_BUNDLE && META.is_historical) { DATA = LATEST_BUNDLE.rows; META = LATEST_BUNDLE.meta; deriveFields(); }
+  DATA = DATA.filter((d) => !isDefaultOff(d));
   RE_VIEW = 'combined';   // exports always use the combined RE score, whatever the explorer is showing
-  const keepOpen = state.openOnly; state.openOnly = false;   // exports always show every model
+  const keepOpen = state.openOnly; state.openOnly = false;   // exports always show every model (but the DEFAULT_OFF ones)
   const f = e.build();
   state.openOnly = keepOpen;
-  if (keepMeta.is_historical) { DATA = keepData; META = keepMeta; }
+  DATA = keepData; META = keepMeta;
   if (f.html) {   // an HTML view: laid out at 1536 CSS px and zoomed 2x, so it is captured 6144 px wide like the rest
     $('#exportStage').style.width = '';
     $('#exportStage').innerHTML = `<div class="fig hexport">${f.html}</div>`;
@@ -2442,6 +2448,7 @@ async function init() {
   } else {
     const vd = $('#verDrop'); if (vd) vd.style.display = 'none';
   }
+  state.hidden = new Set(DATA.filter(isDefaultOff).map((d) => d.id));
   state.prof = new Set(TOP3());
   updateMetaAndBanner();
   window.EXPORTS = EXPORTS.map((e) => e.name);
