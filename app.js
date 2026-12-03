@@ -96,7 +96,7 @@ const SUBCATEGORY_LIST = SCOPES.slice(1).map(([k, l]) => (k === 're' ? `${l} (co
 const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['views', 'More views']];
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
-const NEW_MODELS = ['Opus-Next (d38)'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
+const NEW_MODELS = ['Opus-Next (d38)', 'SubQ Savant'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
 // Unticked in the model list when the page opens, and left out of every export (user, 2026-12-02: a model swarm, not a single model)
 const DEFAULT_OFF = ['gpt-6-astra-pro'];
 const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model);
