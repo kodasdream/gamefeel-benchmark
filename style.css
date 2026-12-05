@@ -950,3 +950,15 @@ html[data-theme="dark"] #stage svg [stroke="#e3e8f1"] { stroke: #3a3a3a; }
 /* narrow phones (user, 2026-12-05): the Models button keeps only its icon, a square like the ☰ button; the name hides only when even that is not enough */
 @media (max-width: 479px) { #sideToggle .st-lbl { display: none; } #sideToggle { width: 38px; padding-left: 0; padding-right: 0; justify-content: center; } #sideToggle .glyph { font-size: 17px; } }
 @media (max-width: 359px) { .brand > div { display: none; } }
+@media (max-width: 700px) { .brand { margin-right: auto; } }
+/* tablet and small laptop widths (701-1300 px): the header used to wrap and squash Models into the tabs */
+@media (min-width: 701px) and (max-width: 1420px) { #sideToggle .st-lbl { display: none; } #sideToggle { width: 46px; min-width: 0; flex-shrink: 0; padding-left: 0; padding-right: 0; justify-content: center; } #sideToggle .glyph { font-size: 18px; } }
+@media (min-width: 701px) and (max-width: 1220px) { .brand-full, .brand small { display: none; } .brand-short { display: inline; } }
+@media (min-width: 701px) and (max-width: 1060px) { .ver-lbl, .ver-lat { display: none; } .tabs button { padding: 0 7px; } header.top { gap: 8px; } }
+@media (min-width: 701px) and (max-width: 979px) { .brand > div, .csv-lbl { display: none; } .csv-btn { width: 46px; padding-left: 0; padding-right: 0; justify-content: center; } .csv-btn svg { width: 17px; height: 17px; } }   /* the buttons after the name sit at the right edge, so no gap is left there */
+@media (min-width: 701px) and (max-width: 899px) { header.top { padding-left: 12px; padding-right: 12px; } .gsearch { display: none !important; } #verDrop { margin-left: auto; } }
+@media (min-width: 701px) and (max-width: 769px) {   /* tabs as icons; the label stays for screen readers */
+  .tabs .tab-ico { display: inline-flex; width: 19px; height: 19px; } .tabs .tab-ico svg { width: 19px; height: 19px; display: block; }
+  .tabs .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabs button { padding: 0 11px; } .tabs kbd { display: none; }
+}

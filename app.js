@@ -2229,7 +2229,7 @@ function shortDate(s) {
 function updateMetaAndBanner() {
   const csvHref = (META.version_info && META.version_info.csv) || 'data/gamefeelbench.csv';
   $('#meta').innerHTML =
-    `<a class="csv-btn" href="${esc(csvHref)}" download title="Download ${esc(META.standard || 'benchmark')} data as CSV"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7.2M4 6.6 7 9.6l3-3M2.5 11.8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>CSV</a>`;
+    `<a class="csv-btn" href="${esc(csvHref)}" download aria-label="CSV" title="Download ${esc(META.standard || 'benchmark')} data as CSV"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7.2M4 6.6 7 9.6l3-3M2.5 11.8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="csv-lbl">CSV</span></a>`;
   const vVal = $('#verVal');
   if (vVal && META.standard) {
     const isLat = !META.is_historical;
