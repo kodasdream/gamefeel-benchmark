@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-05 01:56",
-  "entries": 81,
+  "updated": "2026-12-05 02:55",
+  "entries": 82,
   "standard": "v1.5.3",
   "score_keys": [
     "create",
@@ -158,7 +158,7 @@
       {
         "id": "v1.5.3",
         "date": "2026-12-05",
-        "entries": 81,
+        "entries": 82,
         "step_note": "Locked 400-card Hard set, 50 more human ratings, every card priced.",
         "gci_fit": {
           "a": 1.0642,
@@ -203,7 +203,7 @@
       "re_assisted_hard": 26,
       "re_released": 23
     },
-    "legacy": 44,
+    "legacy": 45,
     "v151_to_v152": {
       "re_blind": 0.7179,
       "re_blind_hard": 0.5545,

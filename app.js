@@ -102,8 +102,9 @@ const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the
 const NEW_DAYS = 3;
 const DAY_MS = 86400000;
 // Unticked in the model list when the page opens, and left out of every export (user, 2026-12-02: a model swarm, not a single model)
-const DEFAULT_OFF = ['gpt-6-astra-pro'];
-const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model);
+const DEFAULT_OFF = ['gpt-6-astra-pro', 'Qwen-4-27B-Early? (qoDuck)'];
+const DEFAULT_OFF_RE = /^qwen-4-max[- ]preview/i;   // user, 2026-12-05: every Qwen-4-Max-Preview variant is unticked by default and left out of the exports
+const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model) || DEFAULT_OFF_RE.test(d.model);
 const isNew = (d) => { if (META.is_historical || !d.addedAt) return false; const t = Date.parse(d.addedAt + 'T00:00:00'); return Number.isFinite(t) && (Date.now() - t) < NEW_DAYS * DAY_MS; };
 const isWarn = (d) => /qoduck|qohawk/i.test(d.model);   // kept permanently: an orange ! in a triangle over their results
 const WARN_C = '#f08c00';
