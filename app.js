@@ -64,6 +64,7 @@ function parseRows(csv, labs) {
       re_blind: num(r.re_blind), re_assisted: num(r.re_assisted), re_released: num(r.re_released), re_combined: reComb,
       re_blind_hard: num(r.re_blind_hard ?? ''), re_assisted_hard: num(r.re_assisted_hard ?? ''), reLegacy: r.re_legacy || '', reBlindOld: num(r.re_blind_legacy ?? ''), reAssistedOld: num(r.re_assisted_legacy ?? ''),
       reBlindHardOld: num(r.re_blind_hard_legacy ?? ''), reAssistedHardOld: num(r.re_assisted_hard_legacy ?? ''),
+      addedAt: r.added_at || '',
     };
   });
 }
@@ -96,11 +97,14 @@ const SUBCATEGORY_LIST = SCOPES.slice(1).map(([k, l]) => (k === 're' ? `${l} (co
 const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['views', 'More views']];
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
-const NEW_MODELS = ['Qwen4-35B-A3B', 'MiniMax-M4', 'Haiku-5.5 · Max'];   // only the latest additions: a small NEW! over their columns, in the bar's colour
+// NEW! marks a result that was added to the benchmark less than NEW_DAYS days ago (data/gamefeelbench.csv `added_at`);
+// older results drop it automatically, so no list needs maintaining (user rule, 2026-12-05).
+const NEW_DAYS = 3;
+const DAY_MS = 86400000;
 // Unticked in the model list when the page opens, and left out of every export (user, 2026-12-02: a model swarm, not a single model)
 const DEFAULT_OFF = ['gpt-6-astra-pro'];
 const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model);
-const isNew = (d) => !META.is_historical && (NEW_MODELS.includes(d.model) || NEW_MODELS.includes(`${d.model} · ${d.effort}`));   // a bare name tags every effort level; 'Name · Effort' tags one
+const isNew = (d) => { if (META.is_historical || !d.addedAt) return false; const t = Date.parse(d.addedAt + 'T00:00:00'); return Number.isFinite(t) && (Date.now() - t) < NEW_DAYS * DAY_MS; };
 const isWarn = (d) => /qoduck|qohawk/i.test(d.model);   // kept permanently: an orange ! in a triangle over their results
 const WARN_C = '#f08c00';
 const warnSvg = (cx, base, h = 34) => { const w = h * 1.12, r = (v) => v.toFixed(1); return `<path d="M${r(cx)} ${r(base - h)}L${r(cx + w / 2)} ${r(base)}H${r(cx - w / 2)}Z" fill="#fff" stroke="${WARN_C}" stroke-width="3.5" stroke-linejoin="round"/><text x="${r(cx)}" y="${r(base - 6)}" font-size="${r(h * 0.62)}" font-weight="900" text-anchor="middle" fill="${WARN_C}">!</text>`; };
