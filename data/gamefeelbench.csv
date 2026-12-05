@@ -80,3 +80,4 @@ Sonnet-next (c34),XHigh,anthropic,Anthropic,,api,,,,,,,,,,,9.24,13.81,,10.6598,,
 MiniMax-M4,Max,minimax,MiniMax,0.91,api,1M,,,303,,,,,,,1.73,,,1.9705,,,,,,,,,0.29,,,,,,,2026-12-04
 Qwen4-35B-A3B,Max,alibaba,Alibaba Qwen,0.36,api,,,,,,,,,,,1.68,3.93,,2.28612,,,,,,,,,0.14,1.17,,,,,,2026-12-04
 Ergo-1.0,Max,amazon,Amazon,0.99,api,1M,,,,,,,,,,0.83,0.58,12.58,2.45846,,,,,,,,,0.31,0.29,,,,,,2026-12-05
+Qwen-4-27B-Early? (qoDuck),XHigh,alibaba,Alibaba Qwen,0.16,api,,,,,,,,,,,,,,5.16287,,,,,,,,,,,v1.5.1,5.76,2.01,,,
