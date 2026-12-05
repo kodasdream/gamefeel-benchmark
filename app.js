@@ -94,7 +94,7 @@ const SCOPES = [
 const SCOPE_LABEL = Object.fromEntries(SCOPES);
 // Overall averages RE combined only — the explorer's RE view toggle (blind/assisted) never changes that.
 const SUBCATEGORY_LIST = SCOPES.slice(1).map(([k, l]) => (k === 're' ? `${l} (combined, 1.5x weight)` : l)).join(', ');   // the seven subcategories the overall averages
-const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['views', 'More views']];
+const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['custom', 'Custom'], ['views', 'More views']];
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
 // NEW! marks a result that was added to the benchmark less than NEW_DAYS days ago (data/gamefeelbench.csv `added_at`);
@@ -1128,6 +1128,100 @@ function ledgerFigInner(sort, hidden) {
    EXTRA SECTIONS (reached from the ☰ menu) and the phone ranking list.
    These are HTML, not export figures: they reflow to the screen and their tables sort in place.
    ============================================================ */
+/* ---------- custom benchmark: the visitor sets a weight for each score and gets their own ranking (user, 2026-12-05) ----------
+   Custom score = sum(weight x score) / sum(weight), over the scores with a weight above zero. A model needs every weighted
+   score unless "Fill gaps" is on; then it is averaged over the weighted scores it has, and shows how much weight that covers.
+   The rank change compares with the official overall ranking of the same visible models. The weights live in the link. */
+const CB_LABEL = { create: 'Create', bugfix: 'Debugging', gamefeel: 'Gamefeel', ideas: 'Ideas', visuals: 'Visuals', audio: 'Audio', re: 'Gamefeel RE' };
+const CB_GROUP = { create: 'Coding', bugfix: 'Coding', gamefeel: 'Gamefeel', ideas: 'Creativity', visuals: 'Creativity', audio: 'Creativity', re: 'Gamefeel' };
+const CB_MAX = 5;
+const CB_STEP = 0.5;
+const CB_PRICES = [['', 'Any price'], ['0.1', 'Up to $0.10'], ['0.25', 'Up to $0.25'], ['0.5', 'Up to $0.50'], ['1', 'Up to $1'], ['2', 'Up to $2']];
+const cbOfficial = () => Object.fromEntries(activeScoreKeys().map((k) => [k, k === 're' ? activeReWeight() : 1]));
+const CB_PRESETS = [
+  ['official', 'Official', () => cbOfficial()],
+  ['equal', 'Equal', () => Object.fromEntries(activeScoreKeys().map((k) => [k, 1]))],
+  ['coding', 'Coding', () => Object.fromEntries(activeScoreKeys().map((k) => [k, ['create', 'bugfix'].includes(k) ? 1 : 0]))],
+  ['creativity', 'Creativity', () => Object.fromEntries(activeScoreKeys().map((k) => [k, ['ideas', 'visuals', 'audio'].includes(k) ? 1 : 0]))],
+  ['gamefeel', 'Gamefeel', () => Object.fromEntries(activeScoreKeys().map((k) => [k, ['gamefeel', 're'].includes(k) ? 1 : 0]))],
+];
+const cbWeights = () => { const o = cbOfficial(); if (state.cw) for (const k of Object.keys(o)) if (Number.isFinite(state.cw[k])) o[k] = state.cw[k]; return o; };
+const cbSame = (a, b) => Object.keys(a).every((k) => Math.abs(a[k] - (b[k] ?? 0)) < 1e-9);
+const cbWeightText = (w) => (Number.isInteger(w) ? `${w}` : w.toFixed(1));
+function cbRows(hidden) {
+  const w = cbWeights(), ks = Object.keys(w).filter((k) => w[k] > 0), wsum = ks.reduce((a, k) => a + w[k], 0);
+  const max = state.cmax ? Number(state.cmax) : null;
+  const pool = DATA.filter((d) => !hidden.has(d.id) && (max == null || (d.price != null && d.price <= max)));
+  const out = [];
+  if (!ks.length) return { rows: out, ks, wsum, pool };
+  for (const d of pool) {
+    const have = ks.filter((k) => d[k] != null);
+    if (!have.length) continue;
+    if (have.length < ks.length && !state.cgap) continue;
+    const hw = have.reduce((a, k) => a + w[k], 0);
+    if (state.cgap && hw / wsum < 0.5) continue;   // fewer than half the weight measured: too little to rank
+    out.push({ d, score: have.reduce((a, k) => a + w[k] * d[k], 0) / hw, cover: hw / wsum });
+  }
+  out.sort((a, b) => b.score - a.score || a.d.model.localeCompare(b.d.model));
+  const official = pool.filter((d) => d.avg != null).sort((a, b) => b.avg - a.avg).map((d) => d.id);
+  out.forEach((r, i) => { r.rank = i + 1; const o = official.indexOf(r.d.id); r.was = o < 0 ? null : o + 1; });
+  // the official order counts only models that are also ranked here, so a move means passing or falling behind a model in this list
+  const here = new Set(out.map((r) => r.d.id)), offHere = official.filter((id) => here.has(id));
+  const cmpRank = out.filter((r) => r.was != null);
+  cmpRank.forEach((r, i) => { r.move = offHere.indexOf(r.d.id) - i; });
+  return { rows: out, ks, wsum, pool };
+}
+function cbResultsHTML(hidden) {
+  const { rows, ks, wsum } = cbRows(hidden);
+  if (!ks.length) return '<p class="cb-empty">Give at least one score a weight above zero.</p>';
+  if (!rows.length) return '<p class="cb-empty">No visible model has these scores at this price. Turn on Fill gaps, raise the price limit or tick more models.</p>';
+  const top = rows[0].score;
+  const lead = ks.map((k) => `${CB_LABEL[k]} ${Math.round((cbWeights()[k] / wsum) * 100)}%`).join(' · ');
+  const body = rows.map((r) => {
+    const d = r.d, mv = r.move;
+    const move = mv == null ? '<span class="cb-mv na" title="No official overall score">new</span>'
+      : mv > 0 ? `<span class="cb-mv up" title="${mv} above its official place">▲${mv}</span>`
+      : mv < 0 ? `<span class="cb-mv dn" title="${-mv} below its official place">▼${-mv}</span>` : '<span class="cb-mv eq" title="Same place as in the official ranking">=</span>';
+    const part = r.cover < 0.999 ? `<span class="cb-part" title="Averaged over the scores it has: ${Math.round(r.cover * 100)}% of the weight">${Math.round(r.cover * 100)}%</span>` : '';
+    const price = d.price == null ? '—' : d.price === 0 ? 'free' : `$${d.price.toFixed(2)}`;
+    return `<li data-m="${esc(d.id)}"><span class="cb-rk">${r.rank}</span><span class="cb-nm">${nameCell(d)}</span>` +
+      `<span class="cb-bar"><i style="width:${Math.max(1, (r.score / top) * 100).toFixed(1)}%;background:${d.tint}"></i></span>` +
+      `<b class="cb-sc">${r.score.toFixed(1)}</b>${part}${move}<span class="cb-pr">${price}</span></li>`;
+  }).join('');
+  return `<p class="cb-mix">${esc(lead)}</p><ol class="cb-list">${body}</ol>` +
+    `<p class="cb-foot">${rows.length} ranked. The arrows compare with the official overall ranking of the same models. Price is per task.${state.cgap ? ' A percentage marks a model scored on part of the weight.' : ''}${cbLegacy() && legacyFootnote(rows.map((r) => r.d)) ? ' ' + esc(legacyFootnote(rows.map((r) => r.d))) : ''}</p>`;
+}
+const cbLegacy = () => (cbWeights().re > 0 ? true : null);   // the † for an older RE score only matters while RE counts
+function customHTML(hidden) { return withLegacy(cbLegacy(), () => customInner(hidden)); }
+function customInner(hidden) {
+  const w = cbWeights(), wsum = Object.values(w).reduce((a, b) => a + b, 0);
+  const preset = CB_PRESETS.find(([, , f]) => cbSame(w, f()));
+  const sliders = Object.keys(w).map((k) => `<label class="cb-w${w[k] > 0 ? '' : ' off'}"><span class="cb-wl"><b>${CB_LABEL[k] || k}</b><small>${CB_GROUP[k] || ''}</small></span>` +
+    `<input type="range" min="0" max="${CB_MAX}" step="${CB_STEP}" value="${w[k]}" data-cw="${k}" aria-label="${esc(CB_LABEL[k] || k)} weight">` +
+    `<span class="cb-wv"><b data-cwv="${k}">×${cbWeightText(w[k])}</b><small data-cws="${k}">${wsum ? Math.round((w[k] / wsum) * 100) : 0}%</small></span></label>`).join('');
+  const presets = CB_PRESETS.map(([id, l]) => `<button type="button" data-cpreset="${id}" class="${preset && preset[0] === id ? 'on' : ''}" aria-pressed="${!!preset && preset[0] === id}">${l}</button>`).join('');
+  const opts = `<div class="cb-opts"><div class="modes cb-presets" role="group" aria-label="Start from">${presets}</div>` +
+    `<label class="cb-sel"><span>Price</span><select data-cmax aria-label="Highest price per task">${CB_PRICES.map(([v, l]) => `<option value="${v}"${String(state.cmax || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` +
+    `<button type="button" class="oswitch cb-gap" role="switch" aria-checked="${!!state.cgap}" data-cgap="${state.cgap ? '0' : '1'}" title="Also rank models that miss some of the weighted scores"><span>Fill gaps</span><span class="knob" aria-hidden="true"></span></button></div>`;
+  return `<section class="card cb"><div class="kick">THE GAMEFEEL BENCHMARK${standardTag()}</div><h2>Custom benchmark</h2>` +
+    '<p class="sub">Set how much each score counts and the models are ranked by your mix. The official overall score counts every score once and Gamefeel RE 1.5 times. The link keeps your weights, so you can share it.</p>' +
+    `<div class="cb-grid"><div class="cb-panel">${opts}<div class="cb-ws">${sliders}</div></div><div class="cb-res" id="cbRes">${cbResultsHTML(hidden)}</div></div></section>`;
+}
+function syncCbSliders() { const w = cbWeights(); document.querySelectorAll('[data-cw]').forEach((r) => { r.value = w[r.dataset.cw]; }); }
+function cbRefresh() {   // after a slider move: only the numbers and the list change, so the slider keeps the pointer
+  const w = cbWeights(), wsum = Object.values(w).reduce((a, b) => a + b, 0);
+  for (const k of Object.keys(w)) {
+    const v = $(`[data-cwv="${k}"]`), s = $(`[data-cws="${k}"]`);
+    if (v) v.textContent = `×${cbWeightText(w[k])}`;
+    if (s) s.textContent = `${wsum ? Math.round((w[k] / wsum) * 100) : 0}%`;
+    const lab = $(`[data-cw="${k}"]`); if (lab) lab.closest('.cb-w').classList.toggle('off', !(w[k] > 0));
+  }
+  const preset = CB_PRESETS.find(([, , f]) => cbSame(w, f()));
+  document.querySelectorAll('[data-cpreset]').forEach((b) => { const on = !!preset && preset[0] === b.dataset.cpreset; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const res = $('#cbRes'); if (res) res.innerHTML = withLegacy(cbLegacy(), () => cbResultsHTML(viewHidden()));
+  applySpot();
+  writeHash();
+}
 const EXTRA = [
   ['glance', 'Every score at a glance', 'All seven scores in one sortable heatmap'],
   ['rehelp', 'Blind vs assisted RE', 'How much the 39 rated examples help each model'],
@@ -1896,6 +1990,7 @@ const state = {
   sort: { key: 'avg', dir: -1 }, hidden: new Set(), prof: new Set(), spot: null, labFilter: 'all',
   openOnly: false, q: '', reLog: true,
   gsort: { key: 'avg', dir: -1 }, hsort: { key: 'gain', dir: -1 }, rsort: { key: 'gap', dir: -1 }, rmode: 'pts', asort: { key: 'gap', dir: -1 }, emetric: 'avg', gmetric: 'avg',
+  cw: null, cgap: false, cmax: '',
 };
 
 /* The open-weights switch hides every closed (or unflagged) model in every view, on top of the ticks in the model list. */
@@ -1930,6 +2025,7 @@ function buildCurrent() {
     case 'speed': return speedFig(state.metric, hidden);
     case 'ledger': return ledgerFig(state.sort, hidden);
     case 'method': return { html: methodHTML() };
+    case 'custom': return { html: customHTML(hidden) };
     default: return overviewFig(hidden);
   }
 }
@@ -1974,6 +2070,8 @@ function controlsHTML() {
       return '<span class="crumb">Methodology</span><span class="crumb-sub">How Reverse-Evaluation and Visuals are scored</span>';
     case 'views':
       return '<span class="slim-cap">More views</span>';
+    case 'custom':
+      return '<span class="slim-cap"><span class="desk-only">Custom benchmark · your own weights</span><span class="mob-only">Custom</span></span>';
     case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance':
       return `<button type="button" class="crumb-btn" data-goto="views" title="Back to every extra chart"><span class="crumb-k">← More views</span><span class="crumb-sep">·</span><span>${esc(EXTRA.find((e) => e[0] === state.tab)[1])}</span></button>` +
         (state.tab === 'balance' ? `<div class="modes" role="group" aria-label="RE scale"><span class="seg-cap">RE scale</span>${[['1', 'Log'], ['0', 'Linear']].map(([v, l]) => `<button type="button" data-relog="${v}" class="${String(+state.reLog) === v ? 'on' : ''}" aria-pressed="${String(+state.reLog) === v}">${l}</button>`).join('')}</div>` : '');
@@ -2034,7 +2132,7 @@ function render() {
   RE_VIEW = state.tab === 'explorer' && state.scope === 're' ? state.reView : 'combined';
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
   const isProf = state.tab === 'profiles';
-  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views';
+  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom';
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
     : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>`;
@@ -2095,6 +2193,12 @@ function readHash() {
   if (tab === 'speed' && (a === 'min' || a === 'tps')) state.metric = a;
   if (tab === 'balance') state.reLog = a !== 'linear';
   if (tab === 'method') state.methodSec = (a === 're' || a === 'visuals') ? a : '';
+  if (tab === 'custom') {   // custom/<weights in score order>/<fill gaps 0|1>/<max price>
+    const ks = activeScoreKeys(), ws = String(a || '').split(',').map(Number);
+    if (ws.length === ks.length && ws.every((v) => Number.isFinite(v) && v >= 0 && v <= CB_MAX)) state.cw = Object.fromEntries(ks.map((k, i) => [k, ws[i]]));
+    state.cgap = b === '1';
+    state.cmax = CB_PRICES.some(([v]) => v && v === c) ? c : '';
+  }
 }
 function urlWithHash(h) {
   const qs = META.is_historical && META.standard ? `?v=${encodeURIComponent(META.standard)}` : '';
@@ -2110,6 +2214,10 @@ function writeHash() {
   if (state.tab === 'speed') h += `/${state.metric}`;
   if (state.tab === 'balance' && !state.reLog) h += '/linear';
   if (state.tab === 'method' && state.methodSec) h += `/${state.methodSec}`;
+  if (state.tab === 'custom') {
+    const w = cbWeights(), def = cbSame(w, cbOfficial());
+    if (!def || state.cgap || state.cmax) h += `/${Object.values(w).map(cbWeightText).join(',')}/${state.cgap ? 1 : 0}${state.cmax ? `/${state.cmax}` : ''}`;
+  }
   history.replaceState(null, '', urlWithHash(h));
 }
 function shortDate(s) {
@@ -2194,6 +2302,7 @@ const toggle = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
 
 /* ---------- events ---------- */
 const TAB_ICON = {
+  custom: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 5h12M4 10h12M4 15h12"/><circle cx="7" cy="5" r="1.9" fill="var(--card)"/><circle cx="13" cy="10" r="1.9" fill="var(--card)"/><circle cx="9" cy="15" r="1.9" fill="var(--card)"/></svg>',
   views: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M10 2.8 17.4 6.8 10 10.8 2.6 6.8Z"/><path d="M2.6 10.3 10 14.3 17.4 10.3"/><path d="M2.6 13.6 10 17.6 17.4 13.6"/></svg>',
   overview: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="3" width="5.8" height="5.8" rx="1.4"/><rect x="11.2" y="3" width="5.8" height="5.8" rx="1.4"/><rect x="3" y="11.2" width="5.8" height="5.8" rx="1.4"/><rect x="11.2" y="11.2" width="5.8" height="5.8" rx="1.4"/></svg>',
   explorer: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 16v-4.5M10 16V5M15 16V9.5"/></svg>',
@@ -2202,7 +2311,7 @@ const TAB_ICON = {
   ledger: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg>',
   method: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h5a2 2 0 0 1 2 2v9.5a1.5 1.5 0 0 0-1.5-1.5h-5.5zM16.5 4.5h-5a2 2 0 0 0-2 2v9.5a1.5 1.5 0 0 1 1.5-1.5h5.5z"/></svg>',
 };
-const HEADER_TABS = ['overview', 'explorer', 'profiles', 'ledger', 'views'];   // Speed and Method are in the ☰ menu (keys 4 and 6 still work)
+const HEADER_TABS = ['overview', 'explorer', 'profiles', 'ledger', 'custom', 'views'];   // Speed and Method are in the ☰ menu (keys 4 and 6 still work)
 const HEADER_LABEL = { views: 'More' };   // user, 2026-11-30: the header says More; the menu and the page keep More views
 $('#tabs').innerHTML = TABS.map(([k, l], i) => (!HEADER_TABS.includes(k) ? '' : `<button type="button" data-tab="${k}"><span class="tab-ico" aria-hidden="true">${TAB_ICON[k] || ''}</span><span class="tab-lbl">${HEADER_LABEL[k] || l}</span><kbd>${i + 1}</kbd></button>`)).join('');
 $('#tabs').addEventListener('click', (e) => {
@@ -2228,7 +2337,22 @@ $('#controls').addEventListener('click', (e) => {
   else return;
   render();
 });
+$('#stage').addEventListener('input', (e) => {
+  const r = e.target.closest('[data-cw]');
+  if (!r) return;
+  state.cw = { ...cbWeights(), [r.dataset.cw]: Number(r.value) };
+  cbRefresh();
+});
+$('#stage').addEventListener('change', (e) => {
+  const sel = e.target.closest('[data-cmax]');
+  if (!sel) return;
+  state.cmax = sel.value; cbRefresh();
+});
 $('#stage').addEventListener('click', (e) => {
+  const cp = e.target.closest('[data-cpreset]');
+  if (cp) { const p = CB_PRESETS.find(([id]) => id === cp.dataset.cpreset); if (p) { state.cw = p[2](); syncCbSliders(); cbRefresh(); } return; }
+  const cg = e.target.closest('[data-cgap]');
+  if (cg) { state.cgap = cg.dataset.cgap === '1'; cg.setAttribute('aria-checked', String(state.cgap)); cg.dataset.cgap = state.cgap ? '0' : '1'; cbRefresh(); return; }
   const sv = e.target.closest('[data-switch-ver]');
   if (sv) { switchVersion(sv.dataset.switchVer); return; }
   const tile = e.target.closest('[data-open]');
@@ -2319,7 +2443,7 @@ $('#stage').addEventListener('mousemove', (e) => {
 $('#stage').addEventListener('mouseleave', () => { tip.style.opacity = 0; });
 /* ☰ menu: every section, the five tabs first, then the extra views */
 /* ☰ menu: the main views; every extra chart sits behind the one More views entry (the gallery) */
-const MENU_SUB = { views: 'Every extra chart, in one gallery', overview: 'Top models, leaderboard, every view', explorer: 'Scores, price and size by category', profiles: 'Seven scores as one shape per model', speed: 'Tokens per second, minutes per task', ledger: 'Every column for every entry', method: 'How RE and Visuals are scored' };
+const MENU_SUB = { views: 'Every extra chart, in one gallery', overview: 'Top models, leaderboard, every view', explorer: 'Scores, price and size by category', profiles: 'Seven scores as one shape per model', speed: 'Tokens per second, minutes per task', ledger: 'Every column for every entry', custom: 'Your own weights for each score', method: 'How RE and Visuals are scored' };
 const sv = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const EXTRA_ICON = {
   agentic: sv('<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M10 3v14M3 10h14"/><circle cx="13.6" cy="6.4" r="1.3"/><circle cx="6.4" cy="13.4" r="1.3"/>'),
@@ -2349,7 +2473,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { setMenu(false); setVerMenu(false); return; }
   if (e.key === '/' && e.target.tagName !== 'INPUT' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); $('#gq').focus(); return; }
   if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
-  const i = '123456789'.indexOf(e.key);   // 1-6 tabs, 7-9 the first three extra views (the rest via ☰)
+  const i = '123456789'.indexOf(e.key);   // 1-8 tabs, 9 the first extra view (the rest via ☰)
   if (i >= 0) { state.tab = i < TABS_KEYS.length ? TABS_KEYS[i] : EXTRA_KEYS[i - TABS_KEYS.length]; render(); }
 });
 let wasPhone = isPhone();

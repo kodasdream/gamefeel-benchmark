@@ -897,3 +897,49 @@ html[data-theme="dark"] #stage svg [stroke="#e3e8f1"] { stroke: #3a3a3a; }
 /* ☰ menu: one column now that the extra charts live in the More views gallery */
 .menu { grid-template-columns: 1fr; width: 400px; }
 .menu .mcol + .mcol { display: none; }
+
+/* ---------- custom benchmark (user, 2026-12-05): weights on the left, the ranking on the right ---------- */
+.card.cb .sub { color: var(--ink-soft); max-width: 70ch; margin: 4px 0 18px; line-height: 1.5; }
+.cb-grid { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 28px; align-items: start; }
+.cb-panel { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 16px; }
+.cb-opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cb-presets { flex-wrap: wrap; }
+.cb-sel { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.cb-sel select { font: 600 13px 'Ubuntu Sans', system-ui, sans-serif; color: var(--ink); background: var(--track); border: 0; border-radius: 9px; padding: 7px 10px; cursor: pointer; }
+.cb-ws { display: flex; flex-direction: column; gap: 4px; background: var(--zebra); border-radius: 12px; padding: 8px 12px; }
+.cb-w { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center; gap: 12px; padding: 6px 0; cursor: pointer; }
+.cb-w + .cb-w { border-top: 1px solid var(--line); }
+.cb-wl, .cb-wv { display: flex; flex-direction: column; line-height: 1.2; }
+.cb-wl b { font-size: 14px; } .cb-wl small, .cb-wv small { font-size: 11px; color: var(--ink-faint); font-weight: 600; }
+.cb-wv { text-align: right; font-variant-numeric: tabular-nums; } .cb-wv b { font-size: 14px; color: var(--azure); }
+.cb-w.off .cb-wl b, .cb-w.off .cb-wv b { color: var(--ink-faint); }
+.cb-w input[type=range] { width: 100%; accent-color: var(--azure); cursor: pointer; }
+.cb-mix { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 0 0 10px; letter-spacing: .2px; }
+.cb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.cb-list li { display: grid; grid-template-columns: 30px minmax(170px, 1.3fr) minmax(80px, 2fr) 48px 40px 42px 50px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.cb-list li:nth-child(odd) { background: var(--zebra); }
+.cb-list li:not(:has(.cb-part)) .cb-mv { grid-column: 6; }
+.cb-rk { font-weight: 800; color: var(--ink-faint); text-align: right; }
+.cb-nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cb-nm .nm { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.cb-nm .nm small { color: var(--ink-faint); font-weight: 600; }
+.cb-nm .mico svg { width: 18px; height: 18px; display: block; }
+.cb-bar { height: 12px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.cb-bar i { display: block; height: 100%; border-radius: 6px; transition: width .18s ease; }
+.cb-sc { text-align: right; font-size: 15px; }
+.cb-part { grid-column: 5; font-size: 11px; font-weight: 700; color: var(--ink-faint); text-align: center; }
+.cb-mv { grid-column: 6; font-size: 12px; font-weight: 800; text-align: center; border-radius: 7px; padding: 2px 0; }
+.cb-mv.up { color: var(--good-ink); background: var(--good-bg); } .cb-mv.dn { color: var(--bad-ink); background: var(--bad-bg); }
+.cb-mv.eq, .cb-mv.na { color: var(--ink-faint); }
+.cb-pr { grid-column: 7; text-align: right; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.cb-empty, .cb-foot { color: var(--ink-soft); font-size: 13px; } .cb-foot { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .cb-bar i { transition: none; } }
+@media (max-width: 1100px) { .cb-grid { grid-template-columns: 1fr; } .cb-panel { position: static; } }
+@media (max-width: 700px) {
+  .card.cb { padding: 18px 14px; }
+  .cb-list li { grid-template-columns: 24px minmax(0, 1fr) 44px 40px; row-gap: 4px; }
+  .cb-list li .cb-bar { grid-column: 2 / -1; grid-row: 2; }
+  .cb-list li .cb-sc { grid-column: 3; grid-row: 1; } .cb-list li .cb-mv, .cb-list li:not(:has(.cb-part)) .cb-mv { grid-column: 4; grid-row: 1; }
+  .cb-part, .cb-pr { display: none; }
+  .cb-w { grid-template-columns: 78px 1fr 46px; }
+}
