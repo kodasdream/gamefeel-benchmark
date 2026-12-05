@@ -943,3 +943,8 @@ html[data-theme="dark"] #stage svg [stroke="#e3e8f1"] { stroke: #3a3a3a; }
   .cb-part, .cb-pr { display: none; }
   .cb-w { grid-template-columns: 78px 1fr 46px; }
 }
+
+/* the brand icon matches the ☰ button beside it (user, 2026-12-05): the icon's tile is 60 of its 64 units, so the image is 64/60 of the button */
+@media (min-width: 701px) { .brand-ico { width: calc(46px * 64 / 60); height: calc(46px * 64 / 60); margin: 0 -1.5px; } }
+@media (max-width: 700px) { .brand-ico { width: calc(38px * 64 / 60); height: calc(38px * 64 / 60); margin: 0 -1.25px; } }
+@media (max-width: 389px) { .brand > div { display: none; } }   /* too narrow for the name: show the icon alone rather than a cut-off word */
