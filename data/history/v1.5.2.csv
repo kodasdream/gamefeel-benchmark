@@ -49,13 +49,13 @@ Bonsai-2-27B,XHigh,bonsai,Bonsai,,,,,,,,,,,,,,,,0.120271,,yes,5.9,ternary,,,,202
 Gemini-4-Hydrogen,High,google,Google DeepMind,0.94,api,1M,24,1,440,63,59,54,50,65,32,,,33.53,11.8355,45.43,no,,,,53,,,,,v1.5.1,7.55,1.4,14.37,56.63,2026-11-13
 Opus-5.5,Max,anthropic,Anthropic,6.93,sub,1M,90,0,67,65,66,50,41,63,26,,18.77,25.49,12.5091,43.97,no,,,,58,46.89,2026-09-22,,2.7,,13.42,,,,2026-11-14
 Qwen-4-Max,XHigh,alibaba,Alibaba Qwen,0.47,sub,1M,,,70,,,,,,,2,5.64,16.58,4.76,,no,,,,,,,0.01,1.78,,,,,,2026-11-16
-Hy4-Flash,High,tencent,Tencent Hunyuan,0.01,api,1M,,,,,,,,,,,,7.57,3.41473,,,,,,,,,,,v1.5.1,5.48,1.79,0.88,7.23,2026-11-16
+Hy4-Flash,High,tencent,Tencent Hunyuan,0.01,api,1M,,,,,,,,,,,,7.57,3.41473,,yes,440.5,"BF16, 220B params (Hugging Face)",,,,,,,v1.5.1,5.48,1.79,0.88,7.23,2026-11-16
 gpt-6.2-astra,Max,openai,OpenAI,,sub,1M,,,,,,,,,,8.98,24.63,,14.4365,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.14,8.17,,,,,,2026-11-18
 gpt-6.2-astra,High,openai,OpenAI,,sub,1M,,,,,,,,,,8.32,26.07,,14.7191,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.34,9.07,,,,,,2026-11-18
 Gemini-4-Neon,XHigh,google,Google DeepMind,1.33,sub,1M,37,1,400,63,74,48,42,55,39,9.84,36.81,42.3,20.0015,46.8,,,,,,,,2.17,11.45,,,,,,2026-11-20
 Gemini-4-Hydrogen,XHigh,google,Google DeepMind,,sub,1M,,,,,,,,,,10.49,14.25,36.4,13.5662,,,,,,,,,2.38,3.6,,,,,,2026-11-20
 Gemini-4-Neon,Medium,google,Google DeepMind,0.54,sub,1M,32,1,400,56,61,48,42,51,32,22.7,38.53,40.24,25.4223,43.75,,,,,,,,4.88,11.16,,,,,,2026-11-20
-Inkling-2-Small,Max,thinkingmachines,Thinking Machines,,api,1M,,,,,,,,,,0.76,1.12,10.28,2.25923,,,,,,,,,0.7,0.25,,,,,,2026-11-21
+Inkling-2-Small,Max,thinkingmachines,Thinking Machines,,api,1M,,,,,,,,,,0.76,1.12,10.28,2.25923,,yes,393.5,"4-bit experts, 594B params (Hugging Face)",,,,,0.7,0.25,,,,,,2026-11-21
 Gemini-4-Hydrogen,Medium,google,Google DeepMind,0.27,api,1M,,,,,,,,,,7.51,12.4,28.99,10.5085,,,,,,,,,0.98,1.92,,,,,,2026-11-23
 gpt-6.2-sol,Medium,openai,OpenAI,0.93,api,272K,,,,,,,,,,4.08,12.35,25.71,8.67,,,,,,,,,0.41,3.02,,,,,,2026-11-23
 gpt-6.2-sol,High,openai,OpenAI,,api,272K,,,,,,,,,,3.47,,,3.8162,,,,,,,,,0.34,,,,,,,2026-11-23
@@ -71,4 +71,4 @@ GLM-5.4,High,zhipu,Zhipu AI,1.33,sub,1M,,,,,,,,,,,10.59,,7.14816,,,,,Partial RE 
 Stepfun Step 5,Max,stepfun,StepFun,,free,1M,,,,,,,,,,8.61,13.21,4.45,7.58615,,,,,,,,,1.55,3.94,,,,,,2026-11-30
 gpt-5.6-terra,Medium,openai,OpenAI,,sub,272K,,,,,,,,,,,,25.25,,,,,,,,,,,,,,,,,2026-11-24
 gpt-6-astra-pro,High,openai,OpenAI,7.73,api,272K,,,,,,,,,,18.11,,,22.9044,,,,,"GPT-6 Astra Pro is a hidden agent swarm with no transparency into how it ran, so it is not comparable with single models",,,,4.04,,,,,,,2026-11-26
-Inkling-2-Mini,Max,thinkingmachines,Thinking Machines,0.01,api,1M,,,,,,,,,,0.76,0.1,0.48,0.437692,,,,,,,,,0.28,0.07,,,,,,2026-11-26
+Inkling-2-Mini,Max,thinkingmachines,Thinking Machines,0.01,api,1M,,,,,,,,,,0.76,0.1,0.48,0.437692,,yes,20.2,"4-bit experts, 26.4B params (Hugging Face)",,,,,0.28,0.07,,,,,,2026-11-26
