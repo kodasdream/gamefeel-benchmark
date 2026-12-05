@@ -64,7 +64,7 @@ function parseRows(csv, labs) {
       re_blind: num(r.re_blind), re_assisted: num(r.re_assisted), re_released: num(r.re_released), re_combined: reComb,
       re_blind_hard: num(r.re_blind_hard ?? ''), re_assisted_hard: num(r.re_assisted_hard ?? ''), reLegacy: r.re_legacy || '', reBlindOld: num(r.re_blind_legacy ?? ''), reAssistedOld: num(r.re_assisted_legacy ?? ''),
       reBlindHardOld: num(r.re_blind_hard_legacy ?? ''), reAssistedHardOld: num(r.re_assisted_hard_legacy ?? ''),
-      addedAt: r.added_at || '',
+      addedAt: r.added_at || '', unreleased: r.unreleased === 'yes',
     };
   });
 }
@@ -193,6 +193,10 @@ function reSegs(d) {
 const segTip = (segs) => (segs && !segs[0].legacy ? ` · adds: ${segs.map((g) => `${g.l} ${g.v.toFixed(2)}${g.est ? ' (est.)' : ''}`).join(', ')}` : '');
 let HATCH_N = 0;
 const hatchDefs = (id, color) => `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${color}" fill-opacity=".18"/><rect width="5" height="14" fill="${color}" fill-opacity=".9"/></pattern>`;
+// Unreleased model results (test builds, stealth models): white diagonal stripes over the column, against the hatch of estimated parts
+const UNREL_ID = 'unrelStripes';
+const unrelDefs = () => `<defs><pattern id="${UNREL_ID}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="16" fill="#ffffff" fill-opacity=".55"/></pattern></defs>`;
+const unrelOver = (d, path) => (d.unreleased ? `<path d="${path}" fill="url(#${UNREL_ID})" pointer-events="none"/>` : '');
 const reParts = (d) => {
   const rm = activeReMode();
   if (rm === 'none') return 'no RE in this version';
@@ -395,6 +399,8 @@ function columnChart(items, o) {
   const hid = {};   // hatch patterns for estimated parts, one per colour, unique to this chart
   items.forEach((it) => (it.segs || []).forEach((g) => { if (g.est && !hid[g.color]) { hid[g.color] = `hatch${++HATCH_N}`; } }));
   if (Object.keys(hid).length) s += `<defs>${Object.entries(hid).map(([c, id]) => hatchDefs(id, c)).join('')}</defs>`;
+  const anyUnrel = items.some((it) => it.d.unreleased);
+  if (anyUnrel) s += unrelDefs();
   o.ticks.forEach((t) => {
     const y = Y(t).toFixed(1);
     s += `<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" stroke="${t === yMin ? C.ink : C.track}" stroke-opacity="${t === yMin ? 0.25 : 1}" stroke-width="2"/>`;
@@ -429,7 +435,8 @@ function columnChart(items, o) {
         }
         yy = yTop;
       });
-    } else s += `<path d="${capPath(cx - bw / 2, cx + bw / 2, top, yB, Math.min(8, bw / 2, h))}" fill="${d.tint}"/>`;
+      s += unrelOver(d, capPath(cx - bw / 2, cx + bw / 2, top, yB, Math.min(8, bw / 2, h)));
+    } else { const cp = capPath(cx - bw / 2, cx + bw / 2, top, yB, Math.min(8, bw / 2, h)); s += `<path d="${cp}" fill="${d.tint}"/>` + unrelOver(d, cp); }
     s += `<text x="${cx.toFixed(1)}" y="${(top - 14).toFixed(1)}" font-size="${vFont.toFixed(1)}" font-weight="800" text-anchor="middle" fill="${C.ink}"${valHalo}>${esc(it.value)}</text>`;
     if (isNew(d)) s += `<text x="${cx.toFixed(1)}" y="${(top - 52).toFixed(1)}" font-size="20" font-weight="800" letter-spacing="1" text-anchor="middle" fill="${d.tint}">NEW!</text>`;
     if (isWarn(d)) s += warnSvg(cx, top - (isNew(d) ? 82 : 54));
@@ -461,6 +468,13 @@ function columnChart(items, o) {
     s += `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph}" rx="10" fill="#ffffff" fill-opacity="0.96" stroke="${rl.color}" stroke-width="2.5"/>`;
     s += `<text x="${(px + 14).toFixed(1)}" y="${(py + 25).toFixed(1)}" font-size="20" font-weight="800" fill="${rl.color}">${esc(rl.label)}</text>`;
   });
+  if (anyUnrel) {
+    // bottom right, inside the figure's existing height: below the lowest point of any diagonal name
+    // (H >= yB + 150 + drop + 90) and above the first footnote line (H - 40), so it adds no space
+    const lw = 40 + textW('Striped: unreleased model', 20, 700), lx = X1 - lw, ly = H - 88;
+    s += `<rect x="${lx.toFixed(1)}" y="${ly}" width="30" height="30" rx="6" fill="${C.soft}"/><rect x="${lx.toFixed(1)}" y="${ly}" width="30" height="30" rx="6" fill="url(#${UNREL_ID})"/>`;
+    s += `<text x="${(lx + 40).toFixed(1)}" y="${ly + 22}" font-size="20" font-weight="700" fill="${C.soft}">Striped: unreleased model</text>`;
+  }
   return { H, body: s };
 }
 
@@ -1276,7 +1290,7 @@ function rankListInner(scope, hidden) {
     }
     const d = it.d, v = it.v;
     return `<li data-m="${esc(d.id)}"><span class="rk">${it.i + 1}</span><div class="rl"><div class="rn">${nameCell(d)}</div>` +
-      `<div class="rb"><i style="width:${Math.max(1, (v / max) * 72).toFixed(1)}%;background:${d.tint}"></i><b>${fmtScope(scope, v)}</b><em>${priceLabel(d)}</em></div></div></li>`;
+      `<div class="rb"><i style="width:${Math.max(1, (v / max) * 72).toFixed(1)}%;background:${d.unreleased ? `repeating-linear-gradient(-45deg,rgba(255,255,255,.55) 0 4px,transparent 4px 10px),` : ''}${d.tint}"></i><b>${fmtScope(scope, v)}</b><em>${priceLabel(d)}</em></div></div></li>`;
   }).join('');
   const sub = scope === 'overall' ? 'Weighted average of the seven scores (RE combined counts 1.5x). Models with a partial record are not ranked.'
     : isBHH ? 'Blind hard (hand-rated cards, 1x) scaled to 60% against human baselines (~2% avg 120 IQ gamer with no experience, ~60% human expert with 100+ hrs).'
@@ -1284,7 +1298,7 @@ function rankListInner(scope, hidden) {
     : scope === 're' ? 'Feedback on game proposals, especially balancing.' : 'Score out of 100.';
   const subFull = `${sub} ${topNote(rows.length, total)}`;
   const subset = rows.filter((d) => d.reNote);
-  const foot = [subset.length ? reFootnote(subset) : null, LEGACY_MARK ? legacyFootnote(rows) : null].filter(Boolean).join(' ');
+  const foot = [subset.length ? reFootnote(subset) : null, LEGACY_MARK ? legacyFootnote(rows) : null, rows.some((d) => d.unreleased) ? 'Striped bars: unreleased models.' : null].filter(Boolean).join(' ');
   return card(title, subFull, rows.length ? `<ol class="rank">${list}</ol>` : '<p class="sub">No model is shown.</p>', esc(foot));
 }
 
@@ -1341,7 +1355,7 @@ function pairBars(rows, o) {
     pitch = (R - L) / n; bw = Math.min(pitch * 0.66, 80);
   }
   const col = (x, y, w, h, r) => (h <= 0 ? '' : `M${x.toFixed(1)} ${(y + h).toFixed(1)}V${(y + Math.min(r, h)).toFixed(1)}Q${x.toFixed(1)} ${y.toFixed(1)} ${(x + r).toFixed(1)} ${y.toFixed(1)}H${(x + w - r).toFixed(1)}Q${(x + w).toFixed(1)} ${y.toFixed(1)} ${(x + w).toFixed(1)} ${(y + Math.min(r, h)).toFixed(1)}V${(y + h).toFixed(1)}Z`);
-  let s = '';
+  let s = rows.some((d) => d.unreleased) ? unrelDefs() : '';
   for (let t = 0; t <= top; t += top > 50 ? 20 : top > 25 ? 10 : 5) s += `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${L - 8}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}</text>`;
   rows.forEach((d, i) => {
     const cx = L + pitch * (i + 0.5), x = cx - bw / 2, vm = o.main(d), vr = o.ref(d), ym = Y(vm), yr = Y(vr), y0 = Y(0);
@@ -1353,7 +1367,7 @@ function pairBars(rows, o) {
       s += `<path d="${col(x, yr, bw, ym - yr, 5)}" fill="${d.tint}" fill-opacity=".09"/>`;
       s += `<path d="M${x.toFixed(1)} ${ym.toFixed(1)}V${(yr + r).toFixed(1)}Q${x.toFixed(1)} ${yr.toFixed(1)} ${(x + r).toFixed(1)} ${yr.toFixed(1)}H${(xr - r).toFixed(1)}Q${xr.toFixed(1)} ${yr.toFixed(1)} ${xr.toFixed(1)} ${(yr + r).toFixed(1)}V${ym.toFixed(1)}" fill="none" stroke="${d.tint}" stroke-width="1.8" stroke-dasharray="5 4"/>`;
     }
-    s += `<path d="${col(x, ym, bw, y0 - ym, 5)}" fill="${d.tint}"/>`;
+    s += `<path d="${col(x, ym, bw, y0 - ym, 5)}" fill="${d.tint}"/>` + unrelOver(d, col(x, ym, bw, y0 - ym, 5));
     if (vm > vr && y0 - yr > 2) s += `<line x1="${(x + 3).toFixed(1)}" x2="${(x + bw - 3).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="#fff" stroke-width="2.2" stroke-dasharray="5 4"/>`;
     const mk = o.marker ? o.marker(d) : null;   // optional third value: a short ink bar across the column
     if (mk != null) s += `<line x1="${(x - 5).toFixed(1)}" x2="${(x + bw + 5).toFixed(1)}" y1="${Y(mk).toFixed(1)}" y2="${Y(mk).toFixed(1)}" stroke="var(--ink)" stroke-opacity=".8" stroke-width="2.2" stroke-linecap="round"/>`;
@@ -1988,7 +2002,7 @@ const TOP3 = () => DATA.filter((d) => d.complete).sort((a, b) => b.avg - a.avg).
 const state = {
   tab: 'overview', scope: 'overall', mode: 'score', metric: 'tps', reView: 'combined', reLook: 'classic', methodSec: '',
   sort: { key: 'avg', dir: -1 }, hidden: new Set(), prof: new Set(), spot: null, labFilter: 'all',
-  openOnly: false, q: '', reLog: true,
+  openOnly: false, hideUnrel: false, q: '', reLog: true,
   gsort: { key: 'avg', dir: -1 }, hsort: { key: 'gain', dir: -1 }, rsort: { key: 'gap', dir: -1 }, rmode: 'pts', asort: { key: 'gap', dir: -1 }, emetric: 'avg', gmetric: 'avg',
   cw: null, cgap: false, cmax: '',
 };
@@ -1997,6 +2011,7 @@ const state = {
 /* The header search does the same for every model whose name, effort or lab does not match. */
 const viewHidden = () => {
   const out = state.openOnly ? new Set([...state.hidden, ...DATA.filter((d) => !d.openWeights).map((d) => d.id)]) : new Set(state.hidden);
+  if (state.hideUnrel) DATA.forEach((d) => { if (d.unreleased) out.add(d.id); });
   const q = state.q.trim().toLowerCase();
   if (q) DATA.forEach((d) => { if (!`${d.model} ${d.effort} ${d.lab}`.toLowerCase().includes(q)) out.add(d.id); });
   return out;
@@ -2125,7 +2140,7 @@ function renderSidebar() {
       `<div class="mg-eff">${g.map((d) => { const on = !state.hidden.has(d.id);
         return `<button type="button" class="ef${on ? ' on' : ''}" data-hide="${esc(d.id)}" data-row="${esc(d.id)}" aria-pressed="${on}" title="${esc(modelEffort(d))}${d.complete ? ` · ${d.avg.toFixed(2)}` : ' · partial run'}">${esc(d.effort || 'Default')}${d.complete ? `<i>${d.avg.toFixed(1)}</i>` : ''}</button>`; }).join('')}</div></div>`;
   }).join('') || '<div class="side-foot">No model matches that filter.</div>';
-  $('#shown').textContent = `${DATA.length - viewHidden().size} / ${DATA.length} shown${state.openOnly ? ' · open' : ''}`;
+  $('#shown').textContent = `${DATA.length - viewHidden().size} / ${DATA.length} shown${state.openOnly ? ' · open' : ''}${state.hideUnrel ? ' · released' : ''}`;
 }
 function render() {
   // the RE view toggle applies to the explorer's RE section only; every other tab and view uses combined
@@ -2135,7 +2150,8 @@ function render() {
   const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom';
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
-    : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>`;
+    : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>` +
+      `<button type="button" class="oswitch" role="switch" aria-checked="${state.hideUnrel}" data-hide-unrel="${state.hideUnrel ? '0' : '1'}" title="Hide results of unreleased models: test builds and stealth models, drawn striped"><span>Hide unreleased</span><span class="knob" aria-hidden="true"></span></button>`;
   $('#controls').className = `controls tb${isProf ? ' is-profiles' : ''}${isSlim ? ' is-slim' : ''}`;
   $('#controls').innerHTML = `<div class="tb-main${isProf ? ' is-profiles' : ''}">${controlsHTML()}</div><div class="tb-side">${sideCtrl}</div>` + subControlsHTML();
   const sc = $('#controls .scopes'), on = sc && sc.querySelector('button.on');   // on a phone the score row scrolls: keep the chosen one in view
@@ -2331,6 +2347,7 @@ $('#controls').addEventListener('click', (e) => {
   else if (ds.relook) state.reLook = ds.relook;
   else if (ds.pscope) state.pscope = ds.pscope;
   else if (ds.openOnly) { state.openOnly = ds.openOnly === '1'; try { localStorage.setItem('gfOpenOnly', ds.openOnly); } catch (err) { /* private mode */ } }
+  else if (ds.hideUnrel) { state.hideUnrel = ds.hideUnrel === '1'; try { localStorage.setItem('gfHideUnrel', ds.hideUnrel); } catch (err) { /* private mode */ } }
   else if (ds.metric) state.metric = ds.metric;
   else if (ds.prof) toggle(state.prof, ds.prof);
   else if (ds.act === 'top3') state.prof = new Set(TOP3());
@@ -2431,6 +2448,7 @@ const setSide = (show) => {
 $('#sideToggle').addEventListener('click', () => setSide($('#app').classList.contains('no-side')));
 setSide(false);   // the model list starts collapsed; the Models button opens it
 try { state.openOnly = localStorage.getItem('gfOpenOnly') === '1'; } catch (err) { /* private mode */ }
+try { state.hideUnrel = localStorage.getItem('gfHideUnrel') === '1'; } catch (err) { /* private mode */ }
 const tip = $('#tip');
 $('#stage').addEventListener('mousemove', (e) => {
   const t = e.target.closest('[data-tip]');
@@ -2522,9 +2540,9 @@ window.renderExport = (name) => {
   if (LATEST_BUNDLE && META.is_historical) { DATA = LATEST_BUNDLE.rows; META = LATEST_BUNDLE.meta; deriveFields(); }
   DATA = DATA.filter((d) => !isDefaultOff(d));
   RE_VIEW = 'combined';   // exports always use the combined RE score, whatever the explorer is showing
-  const keepOpen = state.openOnly; state.openOnly = false;   // exports always show every model (but the DEFAULT_OFF ones)
+  const keepOpen = state.openOnly, keepUnrel = state.hideUnrel; state.openOnly = false; state.hideUnrel = false;   // exports always show every model (but the DEFAULT_OFF ones); unreleased ones striped
   const f = e.build();
-  state.openOnly = keepOpen;
+  state.openOnly = keepOpen; state.hideUnrel = keepUnrel;
   DATA = keepData; META = keepMeta;
   if (f.html) {   // an HTML view: laid out at 1536 CSS px and zoomed 2x, so it is captured 6144 px wide like the rest
     $('#exportStage').style.width = '';
