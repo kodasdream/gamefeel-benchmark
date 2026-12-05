@@ -50,6 +50,6 @@ Bonsai-2-27B,,bonsai,Bonsai,,,,,,,,,,,,,0.02,,,0.022,,yes,5.9,ternary,,,,2026-09
 Gemini-4-Hydrogen,High,google,Google DeepMind,0.94,api,1M,24,1,440,63,59,54,50,65,32,7.55,56.63,33.53,27.47,48.6,no,,,,53,,,,,,,,,,2026-11-13
 Opus-5.5,Max,anthropic,Anthropic,6.93,sub,1M,90,0,67,65,66,50,41,63,26,13.42,98.75,25.49,41.433,49.8,no,,,,58,51.39,2026-09-22,,,,,,,,2026-11-14
 Qwen-4-Max,XHigh,alibaba,Alibaba Qwen,0.47,sub,1M,,,70,,,,,,,9,14.51,16.58,12.169,,no,,,,,,,,,,,,,,2026-11-16
-Hy4-Flash,High,tencent,Tencent Hunyuan,0.01,api,1M,,,,,,,,,,5.48,7.23,7.57,6.423,,,,,,,,,,,,,,,,2026-11-16
+Hy4-Flash,High,tencent,Tencent Hunyuan,0.01,api,1M,,,,,,,,,,5.48,7.23,7.57,6.423,,yes,440.5,"BF16, 220B params (Hugging Face)",,,,,,,,,,,,2026-11-16
 gpt-6.2-astra,Max,openai,OpenAI,,sub,1M,,,,,,,,,,8.69,26.3,,14.6774,,,,,"Semi-private subset of the RE test, 765 tasks",,,,,,,,,,,2026-11-18
 gpt-6.2-astra,High,openai,OpenAI,,sub,1M,,,,,,,,,,8.63,26.6,,14.7398,,,,,"Semi-private subset of the RE test, 765 tasks",,,,,,,,,,,2026-11-18
