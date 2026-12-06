@@ -104,7 +104,10 @@ const DAY_MS = 86400000;
 // Unticked in the model list when the page opens, and left out of every export (user, 2026-12-02: a model swarm, not a single model)
 const DEFAULT_OFF = ['gpt-6-astra-pro', 'Qwen-4-27B-Early? (qoDuck)'];
 const DEFAULT_OFF_RE = /^qwen-4-max[- ]preview/i;   // user, 2026-12-05: every Qwen-4-Max-Preview variant is unticked by default and left out of the exports
-const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model) || DEFAULT_OFF_RE.test(d.model);
+const DEFAULT_OFF_SPACE_BUNNY = /^space[- ]?bunny/i;   // user, 2026-12-06: Space Bunny (every effort) is unticked by default and left out of the exports, but can be ticked on
+// An export run can turn default-off models back on: window.EXPORT_INCLUDE = ['Space Bunny', ...] (set from GF_INCLUDE by the export scripts)
+const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model) || DEFAULT_OFF_RE.test(d.model) || DEFAULT_OFF_SPACE_BUNNY.test(d.model);
+const exportIncluded = (d) => (window.EXPORT_INCLUDE || []).some((n) => d.model.toLowerCase().startsWith(String(n).toLowerCase()));
 const isNew = (d) => { if (META.is_historical || !d.addedAt) return false; const t = Date.parse(d.addedAt + 'T00:00:00'); return Number.isFinite(t) && (Date.now() - t) < NEW_DAYS * DAY_MS; };
 const isWarn = (d) => /qoduck|qohawk/i.test(d.model);   // kept permanently: an orange ! in a triangle over their results
 const WARN_C = '#f08c00';
@@ -2538,7 +2541,7 @@ window.renderExport = (name) => {
   if (!e) throw new Error('unknown export ' + name);
   const keepData = DATA, keepMeta = META;
   if (LATEST_BUNDLE && META.is_historical) { DATA = LATEST_BUNDLE.rows; META = LATEST_BUNDLE.meta; deriveFields(); }
-  DATA = DATA.filter((d) => !isDefaultOff(d));
+  DATA = DATA.filter((d) => !isDefaultOff(d) || exportIncluded(d));
   RE_VIEW = 'combined';   // exports always use the combined RE score, whatever the explorer is showing
   const keepOpen = state.openOnly, keepUnrel = state.hideUnrel; state.openOnly = false; state.hideUnrel = false;   // exports always show every model (but the DEFAULT_OFF ones); unreleased ones striped
   const f = e.build();
