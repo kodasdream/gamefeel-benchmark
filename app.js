@@ -2201,9 +2201,24 @@ function fillTiles() {
 }
 let fillT = 0;
 addEventListener('resize', () => { clearTimeout(fillT); fillT = setTimeout(fillTiles, 120); });
+/* Page names people type (user, 2026-12-06: typing an unknown page left you on the current one, e.g. stuck on
+   #general). Hashes are read case-insensitively, these aliases are understood, and anything else opens Overview. */
+const HASH_ALIAS = { '': 'overview', home: 'overview', start: 'overview', more: 'views', 'more-views': 'views', gallery: 'views',
+  leaderboard: 'explorer', scores: 'explorer', charts: 'explorer', weights: 'custom', 'custom-weights': 'custom', methods: 'method', 'how-it-works': 'method',
+  heatmap: 'glance', 'blind-vs-assisted': 'rehelp', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix' };
+function normHash(raw) {
+  let parts = decodeURIComponent(raw).trim().toLowerCase().replace(/\s+/g, '-').split('/');
+  const t = parts[0];
+  if (HASH_ALIAS[t] != null) parts = [...HASH_ALIAS[t].split('/'), ...parts.slice(1)];
+  else if (SCOPES.some(([k]) => k === t)) parts = ['explorer', ...parts];                        // #re, #overall, #gamefeel ...
+  else if (/^re-/.test(t) && RE_VIEWS.includes(t.slice(3))) parts = ['explorer', 're', 'score', t.slice(3)];   // #re-blind, #re-blind-hard ...
+  if (parts[0] === 'explorer' && parts[1] === 'debugging') parts[1] = 'bugfix';
+  if (parts[0] === 'explorer' && parts[1] === 're' && parts[2] && RE_VIEWS.concat('board').includes(parts[2])) parts.splice(2, 0, 'score');
+  return parts;
+}
 function readHash() {
-  const [tab, a, b, c] = decodeURIComponent(location.hash.slice(1)).split('/');
-  if (TABS_KEYS.includes(tab) || EXTRA_KEYS.includes(tab)) state.tab = tab;
+  const [tab, a, b, c] = normHash(location.hash.slice(1));
+  state.tab = TABS_KEYS.includes(tab) || EXTRA_KEYS.includes(tab) ? tab : 'overview';   // an unknown page opens Overview, never the page you were on
   if (tab === 'explorer') {
     if (SCOPES.some(([k]) => k === a)) state.scope = a;
     if (['score', 'p2p', 'size'].includes(b)) state.mode = b;
