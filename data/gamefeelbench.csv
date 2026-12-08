@@ -81,7 +81,7 @@ MiniMax-M4,Max,minimax,MiniMax,0.91,api,1M,,,303,66,62,27,29,60,37,1.73,,,1.9777
 Hy4,High,tencent,Tencent Hunyuan,0.55,api,1M,,,,,,,,,,3.96,6.56,,4.63449,,yes,1548.9,"BF16, 774B params (Hugging Face)",,,,,0.78,1.59,,,,,,2026-12-05,
 Sonnet-next (e5e),Low,anthropic,Anthropic,0.07,api,,,,,,,,,,,2.54,7.05,,3.7448,,,,,,,,,0.25,1.43,,,,,,2026-12-05,yes
 Sonnet-next (e5e),Max,anthropic,Anthropic,,api,,,,,,,,,,,5.03,,,5.92129,,,,,,,,,1,,,,,,,2026-12-06,yes
-Tinsel Alpha,High,opencode,OpenCode,,,,,,,,,,,,,0.05,,,0.0480299,,,,,Partial RE run,,,,0,,,,,,,2026-12-06,yes
+Muse Ember 1.1,High,meta,Meta AI,0.09,api,,,,,,,,,,,0.05,,,0.0480299,,,,,Partial RE run,,,,0,,,,,,,2026-12-06,yes
 Qwen4-35B-A3B,Max,alibaba,Alibaba Qwen,0.36,api,,,,,,,,,,,1.68,3.93,,2.28537,,yes,113.7,"BF16, 56.8B stored params (Hugging Face)",,,,,0.14,1.17,,,,,,2026-12-04,
 Ergo-1.0,Max,amazon,Amazon,0.99,api,1M,,,,,,,,,,0.83,0.58,12.58,2.45846,,yes,626.1,"MXFP4, 1.1T params (Hugging Face)",,,,,0.31,0.29,,,,,,2026-12-05,
 Qwen-4-27B-Early? (qoDuck),XHigh,alibaba,Alibaba Qwen,0.16,api,,,,,,,,,,,,,,5.18676,,,,,,,,,,,v1.5.1,5.76,2.01,,,2026-11-12,yes
