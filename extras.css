@@ -500,10 +500,13 @@ html[data-theme="dark"] .cb-sel .gf-dd-b { border-color: transparent; }
 .pf-svg { display: block; width: 100%; height: auto; max-height: min(66vh, 560px); overflow: visible; }
 .pf-ring { fill: none; stroke: var(--ink); stroke-opacity: .09; stroke-width: 1; }
 .pf-ring.out { stroke-opacity: .17; }
+.pf-ring.in { stroke-opacity: .2; stroke-dasharray: 3 3; }   /* the lowest score on the relative scale */
 .pf-spoke { stroke: var(--ink); stroke-opacity: .08; stroke-width: 1; }
 .pf-rl { font-size: 10px; font-weight: 700; fill: var(--ink-faint); }
 .pf-ax .c { font-size: 9.5px; font-weight: 800; letter-spacing: .14em; fill: var(--ink-faint); }
 .pf-ax .n { font-size: 14.5px; font-weight: 800; fill: var(--ink); }
+.pf-ax .r { font-size: 11.5px; font-weight: 700; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.pf-h .pf-scale { margin: 12px 0 0; }
 .pf-empty { font-size: 15px; font-weight: 700; fill: var(--ink-faint); }
 .pf-sh { transition: opacity .15s; }
 .pf-sh polygon { fill: var(--c); fill-opacity: .1; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; transition: fill-opacity .15s, stroke-width .15s; }
@@ -562,8 +565,10 @@ html[data-theme="dark"] .cb-sel .gf-dd-b { border-color: transparent; }
 #stage.gf-run .pf-sh { transform-box: view-box; transform-origin: 320px 262px; animation: gfRad .62s cubic-bezier(.2, .8, .3, 1.12) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
 #stage.gf-run .pf-t td .b i { animation: gfSquashX .5s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i, 0) * 35ms + 220ms); }
 .pf-sh.pf-new { transform-box: view-box; transform-origin: 320px 262px; animation: gfRad .5s cubic-bezier(.2, .8, .3, 1.12) backwards; }
+/* switching the scale: every shape grows in again, so the jump to the new scale reads as a redraw */
+.pf-svg.pf-re .pf-sh { transform-box: view-box; transform-origin: 320px 262px; animation: gfRad .5s cubic-bezier(.2, .8, .3, 1.12) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
 @keyframes gfRad { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pf-sh.pf-new { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pf-sh.pf-new, .pf-svg.pf-re .pf-sh { animation: none; } }
 html[data-theme="dark"] .pf-sets .chip.on { background: #e6e6e6; color: #1a1a1a; }
 @media (max-width: 980px) {
   .gf-pf { grid-template-columns: minmax(0, 1fr); grid-template-areas: "h" "g" "s"; grid-template-rows: none; padding: 18px 18px 16px; }
@@ -573,7 +578,7 @@ html[data-theme="dark"] .pf-sets .chip.on { background: #e6e6e6; color: #1a1a1a;
   .gf-pf { padding: 14px 14px 12px; }
   .pf-h h2 { font-size: 24px; }
   .pf-svg { max-height: none; }
-  .pf-ax .c { font-size: 15px; } .pf-ax .n { font-size: 22px; } .pf-rl { font-size: 15px; } .pf-empty { font-size: 22px; }
+  .pf-ax .c { font-size: 15px; } .pf-ax .n { font-size: 22px; } .pf-ax .r { font-size: 19px; } .pf-rl { font-size: 15px; } .pf-empty { font-size: 22px; }
   .pf-sh circle { r: 6px; }
   .pf-row .t small { white-space: normal; }
   .pf-t td { min-width: 96px; padding: 7px 9px; }

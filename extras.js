@@ -714,6 +714,7 @@ const PFC = new Map();
 const PF_AX = { create: ['Coding', 'Create'], bugfix: ['Coding', 'Debugging'], gamefeel: ['', 'Gamefeel'], ideas: ['Creativity', 'Ideas'], visuals: ['Creativity', 'Visuals'], audio: ['Creativity', 'Audio'], re: ['Gamefeel', 'RE'] };
 const PF_SETS = [['top3', 'Top 3'], ['top5', 'Top 5'], ['open', 'Best open weights'], ['clear', 'Clear']];
 let PF_NEW = null;   // the model just added: its shape grows in once
+let PF_RE = false;   // the scale was just switched: every shape grows in once
 const pfOff = (d) => state.hidden.has(d.id) || (state.openOnly && !d.openWeights) || (state.hideUnrel && d.unreleased);
 const pfSetIds = (v) => {
   const top = ranked().filter((d) => d.avg != null && !pfOff(d));
@@ -738,31 +739,60 @@ function profHash() {   // for app.js's writeHash: nothing when the pick is the 
   if (!ids.length) return 'none';
   return ids.map((id) => DATA.find((x) => x.id === id)).filter(Boolean).map(entSlug).join(',');
 }
+// The radar's scale (user, 2026-12-09). 'rel', the default: each corner runs from the lowest score any ranked model got
+// there (the inner ring) to the highest (the outer ring), so the shapes spread out instead of bunching in the middle third.
+// 'abs': every corner runs 0 to 100.
+if (state.pfScale !== 'abs') state.pfScale = 'rel';
+const PF_FLOOR = 0.1;   // the inner ring, as a share of the radius: the lowest score sits on it, a missing score in the centre
+const PF_SCALES = [['rel', 'Lowest to highest'], ['abs', '0 to 100']];
+function pfRange(rows, k) {   // the lowest and highest score at k among every ranked entry and the picked ones
+  let lo = Infinity, hi = -Infinity;
+  const see = (d) => { const v = val(d, k); if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; } };
+  pool().forEach((d) => { if (d.avg != null) see(d); });
+  rows.forEach(({ d }) => see(d));
+  return lo <= hi ? [lo, hi] : [0, 100];
+}
 function pfRadar(rows, ks) {
-  const W = 640, H = 520, cx = 320, cy = 262, R = 186, n = ks.length;
+  const W = 640, H = 530, cx = 320, cy = 262, R = 182, n = ks.length, rel = state.pfScale === 'rel';   // cx, cy: also the grow-in origin in extras.css
   const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const pt = (i, r) => [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r];
   const P = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const rng = ks.map((k) => (rel ? pfRange(rows, k) : [0, 100]));
+  const rad = (j, v) => {   // a score's distance from the centre on axis j
+    if (v == null) return 0;
+    const [lo, hi] = rng[j];
+    if (!rel) return (R * clamp(v, 0, 100)) / 100;
+    return R * (PF_FLOOR + (1 - PF_FLOOR) * (hi > lo ? clamp((v - lo) / (hi - lo), 0, 1) : 1));
+  };
+  const ringAt = (g) => (rel ? R * (PF_FLOOR + ((1 - PF_FLOOR) * (g - 1)) / 4) : (R * g) / 5);   // five rings either way
   let s = '';
-  for (let g = 1; g <= 5; g++) s += `<polygon class="pf-ring${g === 5 ? ' out' : ''}" points="${ks.map((_, i) => P(pt(i, (R * g) / 5))).join(' ')}"/>`;
+  for (let g = 1; g <= 5; g++) s += `<polygon class="pf-ring${g === 5 ? ' out' : g === 1 && rel ? ' in' : ''}" points="${ks.map((_, i) => P(pt(i, ringAt(g)))).join(' ')}"/>`;
   ks.forEach((k, i) => { const [x, y] = pt(i, R); s += `<line class="pf-spoke" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
-  for (let g = 1; g <= 5; g++) { const [x, y] = pt(0, (R * g) / 5); s += `<text class="pf-rl" x="${(x + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}">${g * 20}</text>`; }
-  ks.forEach((k, i) => {   // the axis name, with its group (Coding, Creativity) in small capitals above it
+  // ring numbers only on the 0 to 100 scale; on the relative one each corner's range is printed under its name instead
+  if (!rel) for (let g = 1; g <= 5; g++) { const [x, y] = pt(0, ringAt(g)); s += `<text class="pf-rl" x="${(x + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}">${g * 20}</text>`; }
+  ks.forEach((k, i) => {   // the axis name, its group (Coding, Creativity) in small capitals above it and, on the relative scale, its range below
     const [x, y] = pt(i, R + 24), c = Math.cos(ang(i)), sn = Math.sin(ang(i));
     const [cap, name] = PF_AX[k] || ['', scName(k)];
     const anchor = Math.abs(c) < 0.25 ? 'middle' : c > 0 ? 'start' : 'end';
-    const h = cap ? 30 : 15, by = sn < -0.3 ? y - h + 12 : sn > 0.3 ? y + 12 : y - h / 2 + 12;
-    s += `<text class="pf-ax" x="${x.toFixed(1)}" y="${by.toFixed(1)}" text-anchor="${anchor}">` +
-      (cap ? `<tspan class="c">${esc(cap.toUpperCase())}</tspan><tspan class="n" x="${x.toFixed(1)}" dy="1.2em">${esc(name)}</tspan>` : `<tspan class="n">${esc(name)}</tspan>`) + '</text>';
+    const X = x.toFixed(1), h = (cap ? 30 : 15) + (rel ? 15 : 0), by = sn < -0.3 ? y - h + 12 : sn > 0.3 ? y + 12 : y - h / 2 + 12;
+    const [lo, hi] = rng[i];
+    s += `<text class="pf-ax" x="${X}" y="${by.toFixed(1)}" text-anchor="${anchor}">` +
+      (cap ? `<tspan class="c">${esc(cap.toUpperCase())}</tspan><tspan class="n" x="${X}" dy="1.2em">${esc(name)}</tspan>` : `<tspan class="n">${esc(name)}</tspan>`) +
+      (rel ? `<tspan class="r" x="${X}" dy="1.3em">${fv(k, lo)} – ${fv(k, hi)}</tspan>` : '') + '</text>';
   });
   // the higher overall scores draw first, so a smaller shape is never hidden under a bigger one
   rows.slice().sort((a, b) => (b.d.avg ?? -1) - (a.d.avg ?? -1)).forEach(({ d, c }, i) => {
-    const pts = ks.map((k, j) => pt(j, (R * clamp(val(d, k) ?? 0, 0, 100)) / 100));
+    const pts = ks.map((k, j) => pt(j, rad(j, val(d, k))));
     s += `<g class="pf-sh${PF_NEW === d.id ? ' pf-new' : ''}" data-pf="${esc(d.id)}" style="--c:${c};--i:${i}"><polygon points="${pts.map(P).join(' ')}"/>` +
-      pts.map((p, j) => { const v = val(d, ks[j]); return v == null ? '' : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" data-tip="${esc(`${modelEffort(d)} · ${scName(ks[j])}: ${fv(ks[j], v)}`)}"/>`; }).join('') + '</g>';
+      pts.map((p, j) => {
+        const k = ks[j], v = val(d, k);
+        if (v == null) return '';
+        const tip = `${modelEffort(d)} · ${scName(k)}: ${fv(k, v)}${rel ? ` (lowest ${fv(k, rng[j][0])}, highest ${fv(k, rng[j][1])})` : ''}`;
+        return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" data-tip="${esc(tip)}"/>`;
+      }).join('') + '</g>';
   });
   if (!rows.length) s += `<text class="pf-empty" x="${cx}" y="${cy + 5}" text-anchor="middle">Add a model to draw its shape</text>`;
-  return `<svg class="pf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score shapes of the picked models">${s}</svg>`;
+  return `<svg class="pf-svg${PF_RE ? ' pf-re' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score shapes of the picked models, ${rel ? 'each corner from the lowest to the highest score' : 'on a 0 to 100 scale'}">${s}</svg>`;
 }
 // a model list for the dropdowns: each model's entries together, the best model first, its efforts high to low
 const famEntries = (list) => {
@@ -810,14 +840,16 @@ function profilesHTML() {
   const cur = new Set(ids);
   const sets = PF_SETS.map(([k, l]) => { const s = pfSetIds(k); const on = k !== 'clear' && s.length && s.length === cur.size && s.every((id) => cur.has(id)); return `<button type="button" class="chip plain${on ? ' on' : ''}" data-gf="pfset" data-v="${k}"${k === 'open' && !s.length ? ' disabled' : ''}>${l}</button>`; }).join('');
   const html = `<div class="gf-pg gf-prof"><section class="card gf-pf">` +
-    `<div class="pf-h"><div class="kick">THE GAMEFEEL BENCHMARK${standardTag()}</div><h2>Score shapes</h2><p class="sub">${ks.length === 6 ? 'Six' : 'Seven'} scores as one shape per model: the further out a corner, the higher that score. Rings are 20 points apart, out to 100.</p></div>` +
+    `<div class="pf-h"><div class="kick">THE GAMEFEEL BENCHMARK${standardTag()}</div><h2>Score shapes</h2><p class="sub">${ks.length === 6 ? 'Six' : 'Seven'} scores as one shape per model: the further out a corner, the higher that score. ` +
+    (state.pfScale === 'rel' ? 'Each corner runs from the lowest score any model got there (inner ring) to the highest (outer ring).' : 'Rings are 20 points apart, out to 100.') + '</p>' +
+    `<div class="sortbar pf-scale"><span class="seg-cap">Scale</span><div class="seg">${PF_SCALES.map(([k, l]) => `<button type="button" data-gf="pfscale" data-v="${k}" class="${state.pfScale === k ? 'on' : ''}" aria-pressed="${state.pfScale === k}">${l}</button>`).join('')}</div></div></div>` +
     `<div class="pf-g">${pfRadar(shown, ks)}</div>` +
     `<div class="pf-side"><h4 class="gf-sub">Picked · ${picked.length} of ${PF_MAX}</h4>` +
     `<div class="pf-list">${shown.map(row).join('') || '<p class="pf-none">No models picked. Add one, or start from a set below.</p>'}</div>` +
     (off ? `<p class="pf-note">${off} picked ${off === 1 ? 'model is' : 'models are'} hidden by the switches above.</p>` : '') +
     `${pfAddHTML(ids)}<div class="pf-sets"><span class="seg-cap">Start from</span>${sets}</div></div></section>` +
     `${pfTableHTML(shown, ks)}</div>`;
-  PF_NEW = null;
+  PF_NEW = null; PF_RE = false;
   return html;
 }
 
@@ -974,6 +1006,7 @@ function onAction(t, e) {
     case 'embsw': state.emb[ds.k] = !state.emb[ds.k]; refreshPage(); break;
     case 'pfdel': state.prof.delete(v); render(); break;
     case 'pfset': state.prof = new Set(pfSetIds(v)); render(); break;
+    case 'pfscale': if (state.pfScale !== v) { state.pfScale = v === 'abs' ? 'abs' : 'rel'; PF_RE = true; render(); } break;
     default: return false;
   }
   return true;
