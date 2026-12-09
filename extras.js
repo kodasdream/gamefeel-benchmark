@@ -486,7 +486,8 @@ function modelHTML() {
   ].join('');
   const badges = [d.complete ? '' : tagHTML('partial record'), d.openWeights ? tagHTML('open weights', 'good') : '', d.unreleased ? tagHTML('unreleased build') : '', hiddenOff ? tagHTML('off by default') : '', d.firstSeen ? tagHTML(`released ${esc(dateText(d.firstSeen))}`) : '', d.addedAt ? tagHTML(`added ${esc(dateText(d.addedAt))}`) : ''].filter(Boolean).join('');
   const ladder = es.length > 1 ? `<div class="gf-eff" role="group" aria-label="Reasoning effort">${es.map((e) => `<button type="button" data-gf="effort" data-v="${effSlug(e)}" class="${e === d ? 'on' : ''}" aria-pressed="${e === d}">${esc(e.effort || 'Default')}${e.avg != null ? `<i>${e.avg.toFixed(1)}</i>` : ''}</button>`).join('')}</div>` : '';
-  const withSel = `<select class="gf-sel" data-gf="cmpwith" aria-label="Compare with another model"><option value="">Compare with…</option>${ranked().filter((x) => x.model !== d.model).map((x) => `<option value="${entSlug(x)}">${esc(x.model)}${x.effort ? ` · ${esc(x.effort)}` : ''} (${fmt2(x.avg)})</option>`).join('')}</select>`;
+  const withSel = ddHTML({ act: 'cmpwith', cls: 'gf-mh-cmp', label: 'Compare with another model', text: 'Compare with…', ph: true, search: 'Search models or labs',
+    items: ranked().filter((x) => x.model !== d.model).map((x) => ddEntry(x)) });
   const hero = `<section class="card gf-mh" style="--c:${d.tint}"><div class="gf-mh-top"><span class="gf-mh-lg">${iconHTML(d)}</span><div class="gf-mh-t"><div class="kick">${esc(d.lab).toUpperCase()}</div><h2>${esc(d.model)}${marks(d)}</h2><div class="gf-tags">${badges}</div></div><div class="gf-mh-act">${withSel}<button type="button" class="gf-btn" data-gf="copylink">Copy link</button></div></div>${ladder}<div class="gf-sts">${tiles}</div></section>`;
 
   // the seven scores, each bar against the best score in that category
@@ -552,13 +553,12 @@ function matchups() {
   if (es.length > 1) out.push([`${top[0].model}: ${es[0].effort || 'default'} vs ${es[es.length - 1].effort || 'default'}`, entSlug(es[0]), entSlug(es[es.length - 1])]);
   return out;
 }
-function entryOptions(sel) {
-  const byFam = new Map();
-  const list = pool().slice(); [findEntry(sel)].forEach((e) => { if (e && !list.includes(e)) list.push(e); });
-  list.forEach((d) => { if (!byFam.has(d.model)) byFam.set(d.model, []); byFam.get(d.model).push(d); });
-  return [...byFam.values()].sort((a, b) => (bestEntry(b).avg ?? -1) - (bestEntry(a).avg ?? -1))
-    // each option names its model too: a closed select shows only the chosen option, and "XHigh · 49.31" alone said nothing
-    .map((es) => `<optgroup label="${esc(es[0].model)}">${es.sort((a, b) => eord(b) - eord(a)).map((e) => `<option value="${entSlug(e)}"${entSlug(e) === sel ? ' selected' : ''}>${esc(e.model)} · ${esc(e.effort || 'Default')}${e.avg != null ? ` · ${fmt2(e.avg)}` : ' · partial'}</option>`).join('')}</optgroup>`).join('');
+function entryPicker(sel, side) {   // head to head: the A or B model, as a dropdown with every entry
+  const cur = findEntry(sel), list = pool().slice();
+  if (cur && !list.includes(cur)) list.push(cur);
+  return ddHTML({ act: 'cmp', v: side, label: side === 'a' ? 'First model' : 'Second model', search: 'Search models or labs',
+    icon: cur ? iconHTML(cur) : '', text: cur ? `${esc(cur.model)} <small>${esc(cur.effort || 'Default')}</small>` : 'Pick a model', ph: !cur,
+    items: famEntries(list).map((e) => ddEntry(e, e === cur ? { on: true } : {})) });
 }
 function compareHTML() {
   const [A, B] = compareDefaults();
@@ -586,11 +586,119 @@ function compareHTML() {
   const re5 = activeReMode() === 'v152' ? `<h4 class="gf-sub">Reverse-evaluation parts</h4>${RE_PARTS.map(([key, label, w]) => { let m = 0; pool().forEach((x) => { const v = valOfPart(x, key); if (v != null && v > m) m = v; }); const a = valOfPart(A, key), b = valOfPart(B, key); return bars(key, a, b, m || 1).replace(`<em>${esc(scName(key))}</em>`, `<em>${esc(label)} ×${w}</em>`); }).join('')}` : '';
   const sameFam = A.model === B.model;
   return `<div class="gf-pg gf-cmp"><section class="card gf-head"><div class="kick">THE GAMEFEEL BENCHMARK${standardTag()}</div><h2>Head to head</h2>` +
-    `<div class="gf-pickers"><label><span class="seg-cap">A</span><select class="gf-sel" data-gf="cmp" data-v="a" aria-label="First model">${entryOptions(state.cmpA)}</select></label><button type="button" class="gf-swap" data-gf="swap" aria-label="Swap the two models" title="Swap">⇄</button><label><span class="seg-cap">B</span><select class="gf-sel" data-gf="cmp" data-v="b" aria-label="Second model">${entryOptions(state.cmpB)}</select></label></div>` +
+    `<div class="gf-pickers"><div class="gf-pk"><span class="seg-cap">A</span>${entryPicker(state.cmpA, 'a')}</div><button type="button" class="gf-swap" data-gf="swap" aria-label="Swap the two models" title="Swap">⇄</button><div class="gf-pk"><span class="seg-cap">B</span>${entryPicker(state.cmpB, 'b')}</div></div>` +
     `<div class="gf-quick"><span class="seg-cap">Try</span>${matchups().map(([l, a, b]) => `<button type="button" class="chip plain" data-gf="match" data-a="${a}" data-b="${b}">${esc(l)}</button>`).join('')}</div></section>` +
     `<div class="gf-hcs">${side(A, 0)}${side(B, 1)}</div>${verdict}` +
     `<section class="card gf-box gf-hrs"><h3>Scores</h3><p class="sub">Bars run toward the middle from each side, drawn against the best model in each category${sameFam ? '. Same model, two reasoning efforts' : ''}.</p>${ks.map((k) => bars(k, val(A, k), val(B, k), maxOf(k))).join('')}${re5}</section>` +
     `<section class="card gf-box gf-prs"><h3>Price and speed</h3>${prac('Price per task', A.price, B.price, esc(priceBig(A)), esc(priceBig(B)), true)}${prac('Minutes per task', A.timeMin, B.timeMin, A.timeMin ?? '—', B.timeMin ?? '—', true)}${prac('Tokens per second', A.tps, B.tps, A.tps != null ? Math.round(A.tps) : '—', B.tps != null ? Math.round(B.tps) : '—', false)}${prac('Context', null, null, esc(A.context || '—'), esc(B.context || '—'))}${prac('Weights', null, null, A.openWeights ? `open${A.size != null ? ` · ${A.size} GB` : ''}` : 'closed', B.openWeights ? `open${B.size != null ? ` · ${B.size} GB` : ''}` : 'closed')}<div class="gf-share"><button type="button" class="gf-btn" data-gf="copylink">Copy link to this matchup</button></div></section></div>`;
+}
+
+/* ============================================================
+   DROPDOWN: one custom dropdown for every picker on the site (user, 2026-12-09: the browser's own select looked ugly).
+   A button opens a panel with an optional search box and the options (a model shows its lab icon, effort and score).
+   Mouse, arrow keys, Home/End, Enter, Escape and typing in the search all work. The choice goes to the same handlers the
+   old selects used (onChange), so nothing else had to change.
+   ============================================================ */
+const DD_CHEV = '<svg class="gf-dd-c" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let DD_N = 0, DD = null;
+// o: { act, k, v, label, text, icon, ph, search, disabled, cls, items: [{ value, label, sub, right, icon, s, on, disabled }] }; label/sub/right are HTML
+function ddHTML(o) {
+  const id = `gfdd${++DD_N}`;
+  const opts = o.items.map((it, i) => `<div class="gf-dd-o${it.on ? ' on' : ''}" role="option" id="${id}-${i}" data-val="${esc(it.value)}" data-s="${esc(String(it.s || `${it.label} ${it.sub || ''}`).toLowerCase())}" aria-selected="${!!it.on}"${it.disabled ? ' aria-disabled="true"' : ''}>` +
+    `${it.icon || ''}<span class="tx"><b>${it.label}</b>${it.sub ? `<small>${it.sub}</small>` : ''}</span>${it.right ? `<span class="r">${it.right}</span>` : ''}${it.on ? '<span class="ck" aria-hidden="true">✓</span>' : ''}</div>`).join('');
+  return `<div class="gf-dd${o.cls ? ` ${o.cls}` : ''}" data-dd="${o.act}"${o.k ? ` data-k="${o.k}"` : ''}${o.v ? ` data-v="${o.v}"` : ''}>` +
+    `<button type="button" class="gf-dd-b${o.ph ? ' ph' : ''}" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}" aria-label="${esc(o.label)}"${o.disabled ? ' disabled' : ''}>` +
+    `<span class="gf-dd-t">${o.icon || ''}<span class="gf-dd-v">${o.text}</span></span>${DD_CHEV}</button>` +
+    `<div class="gf-dd-p" hidden>${o.search ? `<input class="gf-dd-q" type="text" placeholder="${esc(o.search)}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-label="${esc(o.search)}" aria-controls="${id}">` : ''}` +
+    `<div class="gf-dd-l" role="listbox" id="${id}" aria-label="${esc(o.label)}" tabindex="-1">${opts}</div><p class="gf-dd-none" hidden>Nothing matches</p></div></div>`;
+}
+// a model entry as an option: lab icon, name, effort, overall score
+const ddEntry = (e, extra = {}) => ({ value: entSlug(e), label: esc(e.model), sub: esc(e.effort || 'Default'), right: e.avg != null ? fmt2(e.avg) : 'partial', icon: iconHTML(e), s: `${e.model} ${e.effort || ''} ${e.lab}`, ...extra });
+const ddVisible = (dd) => [...dd.querySelectorAll('.gf-dd-o')].filter((o) => !o.hidden && o.getAttribute('aria-disabled') !== 'true');
+function ddMark(dd, o, scroll = true) {
+  dd.querySelectorAll('.gf-dd-o.act').forEach((x) => x.classList.remove('act'));
+  const host = dd.querySelector('.gf-dd-q') || dd.querySelector('.gf-dd-l');
+  if (!o) { host.removeAttribute('aria-activedescendant'); return; }
+  o.classList.add('act'); host.setAttribute('aria-activedescendant', o.id);
+  if (scroll) o.scrollIntoView({ block: 'nearest' });
+}
+function ddFilter(dd, q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  let n = 0;
+  dd.querySelectorAll('.gf-dd-o').forEach((o) => { const hit = words.every((w) => o.dataset.s.includes(w)); o.hidden = !hit; if (hit) n++; });
+  dd.querySelector('.gf-dd-none').hidden = n > 0;
+  ddMark(dd, ddVisible(dd)[0]);
+}
+function ddOpen(dd) {
+  if (DD && DD !== dd) ddClose(DD);
+  DD = dd;
+  const b = dd.querySelector('.gf-dd-b'), p = dd.querySelector('.gf-dd-p'), q = dd.querySelector('.gf-dd-q');
+  dd.classList.remove('up', 'end');
+  p.hidden = false; b.setAttribute('aria-expanded', 'true'); dd.classList.add('open');
+  // the list fits the room it has: below the button if at least about 6 rows fit there, else above. The room is measured
+  // inside #stage, which scrolls on its own and clips whatever reaches past its edges.
+  const l = dd.querySelector('.gf-dd-l'); l.style.maxHeight = '';
+  const box = (dd.closest('#stage') || document.documentElement).getBoundingClientRect();
+  const bar = $('#tabs'), br = bar && bar.getBoundingClientRect();   // on a phone the tab bar sits fixed along the bottom
+  const r = b.getBoundingClientRect(), hi = Math.max(0, box.top);
+  const lo = Math.min(innerHeight, box.bottom, br && br.top > innerHeight / 2 ? br.top : innerHeight);
+  const below = lo - r.bottom - 14, above = r.top - hi - 14, chrome = p.offsetHeight - l.offsetHeight;
+  let room = below;
+  if (below < Math.min(p.offsetHeight, 300) && above > below) { dd.classList.add('up'); room = above; }
+  l.style.maxHeight = `${Math.max(120, Math.min(340, room - chrome))}px`;
+  if (p.getBoundingClientRect().right > innerWidth - 8) dd.classList.add('end');   // no room to the right: line up with the button's right edge
+  if (q) { q.value = ''; ddFilter(dd, ''); }
+  ddMark(dd, dd.querySelector('.gf-dd-o.on:not([aria-disabled="true"])') || ddVisible(dd)[0]);
+  (q || dd.querySelector('.gf-dd-l')).focus({ preventScroll: true });
+}
+function ddClose(dd, focusBtn) {
+  if (!dd) return;
+  dd.querySelector('.gf-dd-p').hidden = true; dd.classList.remove('open');
+  const b = dd.querySelector('.gf-dd-b'); b.setAttribute('aria-expanded', 'false');
+  if (focusBtn) b.focus({ preventScroll: true });
+  if (DD === dd) DD = null;
+}
+function ddPick(dd, o) {
+  if (!o || o.getAttribute('aria-disabled') === 'true') return;
+  const value = o.dataset.val, act = dd.dataset.dd;
+  dd.querySelectorAll('.gf-dd-o.on').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
+  o.classList.add('on'); o.setAttribute('aria-selected', 'true');
+  dd.querySelector('.gf-dd-v').innerHTML = o.querySelector('.tx b').innerHTML;   // shown at once, before any redraw
+  dd.querySelector('.gf-dd-b').classList.remove('ph');
+  ddClose(dd, true);
+  if (act === 'cmax') { state.cmax = value; cbRefresh(); return; }   // the Custom page's price limit (app.js)
+  onChange({ dataset: { gf: act, v: dd.dataset.v, k: dd.dataset.k }, value });
+}
+function ddInit() {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.gf-dd-b');
+    if (b) { const dd = b.closest('.gf-dd'); if (dd.classList.contains('open')) ddClose(dd, true); else ddOpen(dd); return; }
+    const o = e.target.closest('.gf-dd-o');
+    if (o) { ddPick(o.closest('.gf-dd'), o); return; }
+    if (DD && !e.target.closest('.gf-dd')) ddClose(DD);
+  });
+  document.addEventListener('input', (e) => { if (e.target.classList && e.target.classList.contains('gf-dd-q')) ddFilter(e.target.closest('.gf-dd'), e.target.value); });
+  document.addEventListener('mouseover', (e) => { const o = e.target.closest && e.target.closest('.gf-dd-o'); if (o && o.getAttribute('aria-disabled') !== 'true') ddMark(o.closest('.gf-dd'), o, false); });
+  // capture on window, so the site's own shortcuts (number keys switch pages, / jumps to the search) never see keys meant for an open dropdown
+  addEventListener('keydown', (e) => {
+    const dd = e.target.closest && e.target.closest('.gf-dd');
+    if (!dd) return;
+    if (!dd.classList.contains('open')) {
+      if (e.target.classList.contains('gf-dd-b') && ['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); ddOpen(dd); }
+      return;
+    }
+    const vis = ddVisible(dd), cur = dd.querySelector('.gf-dd-o.act'), i = vis.indexOf(cur);
+    if (e.key === 'Tab') { ddClose(dd); return; }
+    e.stopPropagation();
+    if (e.key === 'ArrowDown') { e.preventDefault(); ddMark(dd, vis[i < 0 ? 0 : Math.min(vis.length - 1, i + 1)]); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); ddMark(dd, vis[Math.max(0, i - 1)]); }
+    else if (e.key === 'Home' && !e.target.classList.contains('gf-dd-q')) { e.preventDefault(); ddMark(dd, vis[0]); }
+    else if (e.key === 'End' && !e.target.classList.contains('gf-dd-q')) { e.preventDefault(); ddMark(dd, vis[vis.length - 1]); }
+    else if (e.key === 'Enter') { e.preventDefault(); ddPick(dd, cur); }
+    else if (e.key === 'Escape') { e.preventDefault(); ddClose(dd, true); }
+  }, true);
+  let w = innerWidth;   // a phone's keyboard opening changes only the height: the panel stays open for typing
+  addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; if (DD) ddClose(DD); } });
 }
 
 /* ============================================================
@@ -656,15 +764,17 @@ function pfRadar(rows, ks) {
   if (!rows.length) s += `<text class="pf-empty" x="${cx}" y="${cy + 5}" text-anchor="middle">Add a model to draw its shape</text>`;
   return `<svg class="pf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score shapes of the picked models">${s}</svg>`;
 }
+// a model list for the dropdowns: each model's entries together, the best model first, its efforts high to low
+const famEntries = (list) => {
+  const byFam = new Map();
+  list.forEach((d) => { if (!byFam.has(d.model)) byFam.set(d.model, []); byFam.get(d.model).push(d); });
+  return [...byFam.values()].sort((a, b) => (bestEntry(b).avg ?? -1) - (bestEntry(a).avg ?? -1)).flatMap((es) => es.sort((a, b) => eord(b) - eord(a)));
+};
 function pfAddHTML(ids) {
   const full = ids.length >= PF_MAX, hid = viewHidden();   // the header search narrows this list too
-  const byFam = new Map();
-  pool().filter((d) => d.avg != null && !hid.has(d.id)).forEach((d) => { if (!byFam.has(d.model)) byFam.set(d.model, []); byFam.get(d.model).push(d); });
-  const opts = [...byFam.values()].sort((a, b) => bestEntry(b).avg - bestEntry(a).avg).map((es) => `<optgroup label="${esc(es[0].model)}">${es.sort((a, b) => eord(b) - eord(a)).map((e) => {
-    const on = ids.includes(e.id);
-    return `<option value="${entSlug(e)}"${on ? ' disabled' : ''}>${esc(e.model)} · ${esc(e.effort || 'Default')} · ${fmt2(e.avg)}${on ? '  ✓ picked' : ''}</option>`;
-  }).join('')}</optgroup>`).join('');
-  return `<select class="gf-sel pf-add" data-gf="pfadd" aria-label="Add a model"${full ? ' disabled' : ''}><option value="">${full ? `${PF_MAX} picked: remove one to add another` : '+ Add a model'}</option>${opts}</select>`;
+  const items = famEntries(pool().filter((d) => d.avg != null && !hid.has(d.id))).map((e) => ddEntry(e, ids.includes(e.id) ? { on: true, disabled: true } : {}));
+  return ddHTML({ act: 'pfadd', cls: 'pf-add', label: 'Add a model', ph: true, search: 'Search models or labs', disabled: full, items,
+    text: full ? `${PF_MAX} picked: remove one to add another` : '+ Add a model' });
 }
 function pfTableHTML(rows, ks) {
   if (!rows.length) return '';
@@ -796,8 +906,10 @@ function embedHTML() {
     `<p class="sub">A small live leaderboard for your own page. It reads this site's data, so it stays current; the numbers are the ones on the leaderboard. Pick what it shows, then copy the snippet.</p></section>` +
     `<div class="gf-emb-grid"><section class="card gf-box gf-opts"><h3>Options</h3>` +
     `<div class="gf-o"><span class="seg-cap">Score</span><div class="gf-seg" role="group">${[['overall', 'Overall'], ['re', 'Gamefeel · RE']].map(([v, l]) => `<button type="button" data-gf="emb" data-k="scope" data-v="${v}" class="${e.scope === v ? 'on' : ''}" aria-pressed="${e.scope === v}">${l}</button>`).join('')}</div>` +
-    `<select class="gf-sel" data-gf="embsel" data-k="scope" aria-label="Another score"><option value="">Another score…</option>${EMB_SCOPES_MORE.map(([k, l]) => `<option value="${k}"${e.scope === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` +
-    (e.scope === 're' && activeReMode() === 'v152' ? `<div class="gf-o"><span class="seg-cap">RE score</span><select class="gf-sel" data-gf="embsel" data-k="view" aria-label="RE score">${EMB_VIEWS.map((v) => `<option value="${v}"${e.view === v ? ' selected' : ''}>${esc(RE_LABEL[v])}</option>`).join('')}</select></div>` : '') +
+    (() => { const more = EMB_SCOPES_MORE.find(([k]) => k === e.scope); return ddHTML({ act: 'embsel', k: 'scope', label: 'Another score', text: more ? esc(more[1]) : 'Another score…', ph: !more,
+      items: EMB_SCOPES_MORE.map(([k, l]) => ({ value: k, label: esc(l), on: e.scope === k })) }); })() + '</div>' +
+    (e.scope === 're' && activeReMode() === 'v152' ? `<div class="gf-o"><span class="seg-cap">RE score</span>${ddHTML({ act: 'embsel', k: 'view', label: 'RE score', text: esc(RE_LABEL[e.view] || RE_LABEL.combined),
+      items: EMB_VIEWS.map((v) => ({ value: v, label: esc(RE_LABEL[v]), on: e.view === v })) })}</div>` : '') +
     `<div class="gf-o"><span class="seg-cap">Theme</span>${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div>` +
     `<div class="gf-o"><span class="seg-cap">Rows</span>${seg('n', [[3, '3'], [5, '5'], [10, '10']])}</div>` +
     `<div class="gf-o col">${sw('open', 'Open-weights models only', e.open)}${sw('unrel', 'Include unreleased builds', e.unrel)}${sw('title', 'Show the title bar', e.title)}</div>` +
@@ -871,7 +983,10 @@ function onChange(t) {
   if (ds.gf === 'cmp') { state[ds.v === 'a' ? 'cmpA' : 'cmpB'] = v; refreshPage(); }
   else if (ds.gf === 'cmpwith') { const cur = currentModelEntry(); if (v && cur) goCompare(entSlug(cur), v); }
   else if (ds.gf === 'embsel') { if (v) { state.emb[ds.k] = v; refreshPage(); } }
-  else if (ds.gf === 'pfadd') { const e = findEntry(v); if (e && state.prof.size < PF_MAX) { state.prof.add(e.id); PF_NEW = e.id; render(); } }
+  else if (ds.gf === 'pfadd') {
+    const e = findEntry(v);
+    if (e && state.prof.size < PF_MAX) { state.prof.add(e.id); PF_NEW = e.id; render(); const nb = $('#stage .pf-add .gf-dd-b'); if (nb) nb.focus({ preventScroll: true }); }   // focus stays on the picker for the next one
+  }
 }
 /* Profiles: pointing at a model (its row, its shape, its column heading) brings its shape forward and fades the others */
 function pfHover(e) {
@@ -907,7 +1022,8 @@ function eventsInit() {
   });
 }
 
-Object.assign(window, { CS, csSet, csRender, pageHTML, pageControlsHTML, gfAfterRender, loaderHTML, EMBED, renderEmbed, embedError, profilesHTML, profHash });
+Object.assign(window, { CS, csSet, csRender, pageHTML, pageControlsHTML, gfAfterRender, loaderHTML, EMBED, renderEmbed, embedError, profilesHTML, profHash, ddHTML });
 csInit();
 eventsInit();
+ddInit();
 })();

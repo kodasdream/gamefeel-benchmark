@@ -1226,7 +1226,9 @@ function customInner(hidden) {
     `<span class="cb-wv"><b data-cwv="${k}">×${cbWeightText(w[k])}</b><small data-cws="${k}">${wsum ? Math.round((w[k] / wsum) * 100) : 0}%</small></span></label>`).join('');
   const presets = CB_PRESETS.map(([id, l]) => `<button type="button" data-cpreset="${id}" class="${preset && preset[0] === id ? 'on' : ''}" aria-pressed="${!!preset && preset[0] === id}">${l}</button>`).join('');
   const opts = `<div class="cb-opts"><div class="modes cb-presets" role="group" aria-label="Start from">${presets}</div>` +
-    `<label class="cb-sel"><span>Price</span><select data-cmax aria-label="Highest price per task">${CB_PRICES.map(([v, l]) => `<option value="${v}"${String(state.cmax || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` +
+    // the price limit is the site's own dropdown (extras.js ddHTML), not the browser's select
+    `<div class="cb-sel"><span>Price</span>${(() => { const cur = CB_PRICES.find(([v]) => String(state.cmax || '') === v) || CB_PRICES[0];
+      return ddHTML({ act: 'cmax', label: 'Highest price per task', text: cur[1], items: CB_PRICES.map(([v, l]) => ({ value: v, label: l, on: v === cur[0] })) }); })()}</div>` +
     `<button type="button" class="oswitch cb-gap" role="switch" aria-checked="${!!state.cgap}" data-cgap="${state.cgap ? '0' : '1'}" title="Also rank models that miss some of the weighted scores"><span>Fill gaps</span><span class="knob" aria-hidden="true"></span></button></div>`;
   return `<section class="card cb"><div class="kick">THE GAMEFEEL BENCHMARK${standardTag()}</div><h2>Custom benchmark</h2>` +
     '<p class="sub">Set how much each score counts and the models are ranked by your mix. The official overall score counts every score once and Gamefeel RE 1.5 times. The link keeps your weights, so you can share it.</p>' +
