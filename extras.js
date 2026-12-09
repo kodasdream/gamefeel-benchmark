@@ -594,6 +594,124 @@ function compareHTML() {
 }
 
 /* ============================================================
+   PROFILES: each picked model as one score shape, the picked models beside it, and score by score below
+   (reworked 2026-12-09: the picker was a scrolling wall of 36 chips that hid what was picked, two models of one lab shared
+   one colour, and the numbers were only in hover tips)
+   ============================================================ */
+const PF_MAX = 6;
+// one colour per picked slot, not per lab, so two Anthropic models no longer draw in the same orange; a model keeps its
+// colour while others are added or removed
+const PF_C = ['#2b6cee', '#f07020', '#12a37a', '#a347d6', '#d49b00', '#e0446c'];
+const PFC = new Map();
+const PF_AX = { create: ['Coding', 'Create'], bugfix: ['Coding', 'Debugging'], gamefeel: ['', 'Gamefeel'], ideas: ['Creativity', 'Ideas'], visuals: ['Creativity', 'Visuals'], audio: ['Creativity', 'Audio'], re: ['Gamefeel', 'RE'] };
+const PF_SETS = [['top3', 'Top 3'], ['top5', 'Top 5'], ['open', 'Best open weights'], ['clear', 'Clear']];
+let PF_NEW = null;   // the model just added: its shape grows in once
+const pfOff = (d) => state.hidden.has(d.id) || (state.openOnly && !d.openWeights) || (state.hideUnrel && d.unreleased);
+const pfSetIds = (v) => {
+  const top = ranked().filter((d) => d.avg != null && !pfOff(d));
+  return v === 'top3' ? top.slice(0, 3).map((d) => d.id) : v === 'top5' ? top.slice(0, 5).map((d) => d.id)
+    : v === 'open' ? top.filter((d) => d.openWeights).slice(0, 3).map((d) => d.id) : [];
+};
+function pfPicked() {
+  if (state.profQ != null) {   // a shared link: #profiles/<entry>,<entry>,… (or /none)
+    const ids = state.profQ === 'none' ? [] : String(state.profQ).split(',').map(findEntry).filter((d) => d && d.avg != null).map((d) => d.id);
+    if (ids.length || state.profQ === 'none') state.prof = new Set(ids.slice(0, PF_MAX));
+    state.profQ = null;
+  }
+  const ids = [...state.prof].filter((id) => DATA.some((d) => d.id === id)).slice(0, PF_MAX);
+  state.prof = new Set(ids);
+  [...PFC.keys()].forEach((id) => { if (!state.prof.has(id)) PFC.delete(id); });
+  ids.forEach((id) => { if (!PFC.has(id)) { const used = new Set(PFC.values()); let s = 0; while (used.has(s)) s++; PFC.set(id, s); } });
+  return ids.map((id) => ({ d: DATA.find((x) => x.id === id), c: PF_C[PFC.get(id) % PF_C.length] }));
+}
+function profHash() {   // for app.js's writeHash: nothing when the pick is the default top 3
+  const ids = [...state.prof], t3 = TOP3();
+  if (ids.length === t3.length && ids.every((id) => t3.includes(id))) return '';
+  if (!ids.length) return 'none';
+  return ids.map((id) => DATA.find((x) => x.id === id)).filter(Boolean).map(entSlug).join(',');
+}
+function pfRadar(rows, ks) {
+  const W = 640, H = 520, cx = 320, cy = 262, R = 186, n = ks.length;
+  const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const pt = (i, r) => [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r];
+  const P = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  let s = '';
+  for (let g = 1; g <= 5; g++) s += `<polygon class="pf-ring${g === 5 ? ' out' : ''}" points="${ks.map((_, i) => P(pt(i, (R * g) / 5))).join(' ')}"/>`;
+  ks.forEach((k, i) => { const [x, y] = pt(i, R); s += `<line class="pf-spoke" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+  for (let g = 1; g <= 5; g++) { const [x, y] = pt(0, (R * g) / 5); s += `<text class="pf-rl" x="${(x + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}">${g * 20}</text>`; }
+  ks.forEach((k, i) => {   // the axis name, with its group (Coding, Creativity) in small capitals above it
+    const [x, y] = pt(i, R + 24), c = Math.cos(ang(i)), sn = Math.sin(ang(i));
+    const [cap, name] = PF_AX[k] || ['', scName(k)];
+    const anchor = Math.abs(c) < 0.25 ? 'middle' : c > 0 ? 'start' : 'end';
+    const h = cap ? 30 : 15, by = sn < -0.3 ? y - h + 12 : sn > 0.3 ? y + 12 : y - h / 2 + 12;
+    s += `<text class="pf-ax" x="${x.toFixed(1)}" y="${by.toFixed(1)}" text-anchor="${anchor}">` +
+      (cap ? `<tspan class="c">${esc(cap.toUpperCase())}</tspan><tspan class="n" x="${x.toFixed(1)}" dy="1.2em">${esc(name)}</tspan>` : `<tspan class="n">${esc(name)}</tspan>`) + '</text>';
+  });
+  // the higher overall scores draw first, so a smaller shape is never hidden under a bigger one
+  rows.slice().sort((a, b) => (b.d.avg ?? -1) - (a.d.avg ?? -1)).forEach(({ d, c }, i) => {
+    const pts = ks.map((k, j) => pt(j, (R * clamp(val(d, k) ?? 0, 0, 100)) / 100));
+    s += `<g class="pf-sh${PF_NEW === d.id ? ' pf-new' : ''}" data-pf="${esc(d.id)}" style="--c:${c};--i:${i}"><polygon points="${pts.map(P).join(' ')}"/>` +
+      pts.map((p, j) => { const v = val(d, ks[j]); return v == null ? '' : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" data-tip="${esc(`${modelEffort(d)} · ${scName(ks[j])}: ${fv(ks[j], v)}`)}"/>`; }).join('') + '</g>';
+  });
+  if (!rows.length) s += `<text class="pf-empty" x="${cx}" y="${cy + 5}" text-anchor="middle">Add a model to draw its shape</text>`;
+  return `<svg class="pf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score shapes of the picked models">${s}</svg>`;
+}
+function pfAddHTML(ids) {
+  const full = ids.length >= PF_MAX, hid = viewHidden();   // the header search narrows this list too
+  const byFam = new Map();
+  pool().filter((d) => d.avg != null && !hid.has(d.id)).forEach((d) => { if (!byFam.has(d.model)) byFam.set(d.model, []); byFam.get(d.model).push(d); });
+  const opts = [...byFam.values()].sort((a, b) => bestEntry(b).avg - bestEntry(a).avg).map((es) => `<optgroup label="${esc(es[0].model)}">${es.sort((a, b) => eord(b) - eord(a)).map((e) => {
+    const on = ids.includes(e.id);
+    return `<option value="${entSlug(e)}"${on ? ' disabled' : ''}>${esc(e.model)} · ${esc(e.effort || 'Default')} · ${fmt2(e.avg)}${on ? '  ✓ picked' : ''}</option>`;
+  }).join('')}</optgroup>`).join('');
+  return `<select class="gf-sel pf-add" data-gf="pfadd" aria-label="Add a model"${full ? ' disabled' : ''}><option value="">${full ? `${PF_MAX} picked: remove one to add another` : '+ Add a model'}</option>${opts}</select>`;
+}
+function pfTableHTML(rows, ks) {
+  if (!rows.length) return '';
+  const all = ['overall', ...ks];
+  const head = `<tr><th scope="col"><span class="seg-cap">Score</span></th>${rows.map(({ d, c }) => `<th scope="col" data-pf="${esc(d.id)}" style="--c:${c}"><b><span class="pf-dot" aria-hidden="true"></span>${esc(d.model)}</b><small>${esc(d.effort || 'default')}</small></th>`).join('')}</tr>`;
+  const body = all.map((k, ri) => {
+    const vs = rows.map(({ d }) => val(d, k)), have = vs.filter((v) => v != null), best = have.length ? Math.max(...have) : null, mx = maxOf(k);
+    return `<tr${k === 'overall' ? ' class="ov"' : ''}><th scope="row">${esc(SCOPE_LABEL[k] || scName(k))}</th>${rows.map(({ c }, j) => {
+      const v = vs[j], top = rows.length > 1 && v != null && v === best;
+      return `<td class="${top ? 'best' : ''}" style="--c:${c}"><span class="v">${fv(k, v)}</span><span class="b"><i style="--w:${v == null ? 0 : Math.max(2, (v / mx) * 100).toFixed(1)}%;--i:${ri}"></i></span></td>`;
+    }).join('')}</tr>`;
+  }).join('');
+  return `<section class="card gf-box pf-tb"><h3>Score by score</h3><p class="sub">Each bar is drawn against the best model in that category. The highest of the picked models in each row is in bold, with a dot.</p>` +
+    `<div class="pf-scroll"><table class="pf-t"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
+}
+function profilesHTML() {
+  resetMemo();
+  const ks = activeScoreKeys();
+  const picked = pfPicked(), ids = picked.map((p) => p.d.id);
+  const shown = picked.filter(({ d }) => !pfOff(d)).sort((a, b) => (b.d.avg ?? -1) - (a.d.avg ?? -1));
+  const off = picked.length - shown.length;
+  const row = ({ d, c }, i) => {
+    const r = rankIn(d, 'overall');
+    const sc = ks.map((k) => [k, val(d, k)]).filter(([, v]) => v != null).sort((a, b) => b[1] - a[1]);
+    const hi = sc[0], lo = sc[sc.length - 1], ax = (k) => (PF_AX[k] ? PF_AX[k][1] : scName(k));   // the radar's short names: "RE", not "RE combined"
+    // the model's radar colour is a dot before its name (user, 2026-12-09: no accent strips on the edges of UI elements)
+    return `<div class="pf-row" data-pf="${esc(d.id)}" style="--c:${c}"><span class="lg">${iconHTML(d)}</span>` +
+      `<span class="t"><span class="nm"><span class="pf-dot" aria-hidden="true"></span><button type="button" class="pf-nm" data-open="model/${famSlug(d)}/${effSlug(d)}" title="Open the page of ${esc(d.model)}">${esc(d.model)}</button>${marks(d)}</span>` +
+      `<small${hi && lo && hi !== lo ? ` title="Best at ${esc(scName(hi[0]))} (${fv(hi[0], hi[1])}), lowest at ${esc(scName(lo[0]))} (${fv(lo[0], lo[1])})"` : ''}>${esc(d.effort || 'default effort')}${hi && lo && hi !== lo ? ` · <span class="up">▲</span> ${esc(ax(hi[0]))} ${fv(hi[0], hi[1])} · <span class="dn">▼</span> ${esc(ax(lo[0]))} ${fv(lo[0], lo[1])}` : ''}</small></span>` +
+      `<span class="n">${d.avg != null ? `<span data-count="${d.avg}" data-dec="2" data-i="${i}">${fmt2(d.avg)}</span>` : '—'}<small>${r ? `#${r.rank} of ${r.of}` : 'not ranked'}</small></span>` +
+      `<button type="button" class="pf-x" data-gf="pfdel" data-v="${esc(d.id)}" aria-label="Remove ${esc(modelEffort(d))}" title="Remove">×</button></div>`;
+  };
+  const cur = new Set(ids);
+  const sets = PF_SETS.map(([k, l]) => { const s = pfSetIds(k); const on = k !== 'clear' && s.length && s.length === cur.size && s.every((id) => cur.has(id)); return `<button type="button" class="chip plain${on ? ' on' : ''}" data-gf="pfset" data-v="${k}"${k === 'open' && !s.length ? ' disabled' : ''}>${l}</button>`; }).join('');
+  const html = `<div class="gf-pg gf-prof"><section class="card gf-pf">` +
+    `<div class="pf-h"><div class="kick">THE GAMEFEEL BENCHMARK${standardTag()}</div><h2>Score shapes</h2><p class="sub">${ks.length === 6 ? 'Six' : 'Seven'} scores as one shape per model: the further out a corner, the higher that score. Rings are 20 points apart, out to 100.</p></div>` +
+    `<div class="pf-g">${pfRadar(shown, ks)}</div>` +
+    `<div class="pf-side"><h4 class="gf-sub">Picked · ${picked.length} of ${PF_MAX}</h4>` +
+    `<div class="pf-list">${shown.map(row).join('') || '<p class="pf-none">No models picked. Add one, or start from a set below.</p>'}</div>` +
+    (off ? `<p class="pf-note">${off} picked ${off === 1 ? 'model is' : 'models are'} hidden by the switches above.</p>` : '') +
+    `${pfAddHTML(ids)}<div class="pf-sets"><span class="seg-cap">Start from</span>${sets}</div></div></section>` +
+    `${pfTableHTML(shown, ks)}</div>`;
+  PF_NEW = null;
+  return html;
+}
+
+/* ============================================================
    EMBED: the top-5 widget and its builder
    ============================================================ */
 const EMB_VIEWS = ['combined', 'blind', 'assisted', 'released', 'blind-hard', 'assisted-hard'];
@@ -742,6 +860,8 @@ function onAction(t, e) {
     case 'copy': { const pre = document.getElementById(v); if (pre) copyText(pre.textContent, t, pre); break; }
     case 'emb': { const k = ds.k; state.emb[k] = k === 'n' ? Number(v) : v; refreshPage(); break; }
     case 'embsw': state.emb[ds.k] = !state.emb[ds.k]; refreshPage(); break;
+    case 'pfdel': state.prof.delete(v); render(); break;
+    case 'pfset': state.prof = new Set(pfSetIds(v)); render(); break;
     default: return false;
   }
   return true;
@@ -751,6 +871,17 @@ function onChange(t) {
   if (ds.gf === 'cmp') { state[ds.v === 'a' ? 'cmpA' : 'cmpB'] = v; refreshPage(); }
   else if (ds.gf === 'cmpwith') { const cur = currentModelEntry(); if (v && cur) goCompare(entSlug(cur), v); }
   else if (ds.gf === 'embsel') { if (v) { state.emb[ds.k] = v; refreshPage(); } }
+  else if (ds.gf === 'pfadd') { const e = findEntry(v); if (e && state.prof.size < PF_MAX) { state.prof.add(e.id); PF_NEW = e.id; render(); } }
+}
+/* Profiles: pointing at a model (its row, its shape, its column heading) brings its shape forward and fades the others */
+function pfHover(e) {
+  const box = e.target.closest && e.target.closest('.gf-prof');
+  const prev = $('#stage .gf-prof.has-hl');
+  const r = box && e.target.closest('[data-pf]'), id = r ? r.dataset.pf : '';
+  if (prev && (prev !== box || !id)) { prev.classList.remove('has-hl'); prev.querySelectorAll('.hl').forEach((n) => n.classList.remove('hl')); }
+  if (!box || !id) return;
+  box.classList.add('has-hl');
+  box.querySelectorAll('[data-pf]').forEach((n) => n.classList.toggle('hl', n.dataset.pf === id));
 }
 function eventsInit() {
   $('#stage').addEventListener('click', (e) => {
@@ -760,6 +891,8 @@ function eventsInit() {
     if (c && !e.target.closest('button, a, select, input')) c.querySelector('.gf-mc-link').click();
   });
   $('#stage').addEventListener('change', (e) => { const t = e.target.closest('select[data-gf]'); if (t) onChange(t); });
+  $('#stage').addEventListener('mouseover', pfHover);
+  $('#stage').addEventListener('mouseleave', pfHover);
   const toEmbed = (e) => {   // the explorer's "Embed top 5": in the chart's header, or the toolbar chip where there is no chart header
     const b = e.target.closest('[data-gf-embed]'); if (!b) return;
     state.emb.scope = b.dataset.gfEmbed;
@@ -774,7 +907,7 @@ function eventsInit() {
   });
 }
 
-Object.assign(window, { CS, csSet, csRender, pageHTML, pageControlsHTML, gfAfterRender, loaderHTML, EMBED, renderEmbed, embedError });
+Object.assign(window, { CS, csSet, csRender, pageHTML, pageControlsHTML, gfAfterRender, loaderHTML, EMBED, renderEmbed, embedError, profilesHTML, profHash });
 csInit();
 eventsInit();
 })();

@@ -2040,6 +2040,7 @@ function buildCurrent() {
   if (state.tab === 'overview') return { html: overviewHTML(hidden) };
   if (state.tab === 'views') return { html: galleryHTML(hidden) };
   if (state.tab === 'models' || PAGE_KEYS.includes(state.tab)) return { html: pageHTML(state.tab) };   // extras.js
+  if (state.tab === 'profiles') return { html: profilesHTML() };   // extras.js: the radar, the picked models and score by score (radarFig stays for the image export)
   if (phone && state.tab === 'explorer' && state.mode === 'score') return { html: rankListHTML(state.scope, hidden) };
   switch (state.tab) {
     case 'glance': return { html: glanceHTML(state.gsort, hidden) };
@@ -2094,9 +2095,8 @@ function controlsHTML() {
         `<button type="button" data-scope="${k}" class="${state.scope === k ? 'on' : ''}" aria-pressed="${state.scope === k}" title="${esc(SCOPE_LABEL[k])}">${SCOPE_BTN[k]}</button>`).join('')}</div></div>`).join('')}</div>` +
         `<div class="modes" role="group" aria-label="Chart type">${MODES.map(([k, l, t]) => `<button type="button" data-mode="${k}" class="${state.mode === k ? 'on' : ''}" aria-pressed="${state.mode === k}" title="${t}">${MODE_ICON[k]}<span>${l}</span></button>`).join('')}</div>` +
         (state.scope === 'overall' || state.scope === 're' ? `<button type="button" class="chip plain gf-emb-chip" data-gf-embed="${state.scope}" title="Embed the top 5 of this score on your own page"><span aria-hidden="true">&lt;/&gt;</span> Embed top 5</button>` : '');
-    case 'profiles':
-      return DATA.filter((d) => d.complete).map((d) => `<button type="button" class="chip ${state.prof.has(d.id) ? 'on' : ''}" data-prof="${esc(d.id)}">${iconHTML(d)}${esc(d.model)} <span style="opacity:.6">${esc(d.effort)}</span></button>`).join('') +
-        '<button type="button" class="chip plain" data-act="top3">reset to top 3</button>';
+    case 'profiles':   // the models are picked on the page itself now (extras.js)
+      return '<span class="slim-cap"><span class="desk-only">Profiles · score shapes</span><span class="mob-only">Profiles</span></span>';
     case 'speed':
       return `<div class="modes" role="group" aria-label="Speed measure"><button type="button" data-metric="tps" class="${state.metric === 'tps' ? 'on' : ''}" aria-pressed="${state.metric === 'tps'}">Tokens per second</button><button type="button" data-metric="min" class="${state.metric === 'min' ? 'on' : ''}" aria-pressed="${state.metric === 'min'}">Minutes per task</button></div>`;
     case 'ledger':   // opened from More views: the same way back as the other extra views
@@ -2170,8 +2170,8 @@ function render() {
   RE_VIEW = state.tab === 'explorer' && state.scope === 're' ? state.reView : 'combined';
   const hlTab = state.tab === 'model' || state.tab === 'compare' ? 'models' : state.tab;   // a model page and head to head sit under the Models tab
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === hlTab));
-  const isProf = state.tab === 'profiles';
-  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom' || state.tab === 'models' || PAGE_KEYS.includes(state.tab);
+  const isProf = false;   // the Profiles chip picker moved onto the page; its toolbar is slim like the other pages'
+  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom' || state.tab === 'models' || state.tab === 'profiles' || PAGE_KEYS.includes(state.tab);
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
     : PAGE_KEYS.includes(state.tab) ? '' : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>` +
@@ -2249,6 +2249,7 @@ function readHash() {
   if (tab === 'model') { state.model = a || ''; state.modelEffort = b || ''; }          // model/<model>[/<effort>]
   if (tab === 'compare') { state.cmpA = a || ''; state.cmpB = b || ''; }                 // compare/<entry>/<entry>
   if (tab === 'embed' && SCOPES.some(([k]) => k === a)) state.emb.scope = a;             // embed/<score>
+  if (tab === 'profiles' && a) state.profQ = a;                                          // profiles/<entry>,<entry>,… (extras.js reads it)
   if (tab === 'explorer') {
     if (SCOPES.some(([k]) => k === a)) state.scope = a;
     if (['score', 'p2p', 'size'].includes(b)) state.mode = b;
@@ -2279,6 +2280,7 @@ function writeHash() {
   if (state.tab === 'model' && state.model) h += `/${state.model}${state.modelEffort ? `/${state.modelEffort}` : ''}`;
   if (state.tab === 'compare' && state.cmpA && state.cmpB) h += `/${state.cmpA}/${state.cmpB}`;
   if (state.tab === 'embed') h += `/${state.emb.scope}`;
+  if (state.tab === 'profiles' && window.profHash) { const p = profHash(); if (p) h += `/${p}`; }
   if (state.tab === 'balance' && !state.reLog) h += '/linear';
   if (state.tab === 'method' && state.methodSec) h += `/${state.methodSec}`;
   if (state.tab === 'custom') {
