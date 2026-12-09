@@ -185,6 +185,10 @@ html[data-theme="dark"] .cs-i .ic { box-shadow: none; }
    and their value labels fade in after; like the rest, only when a page opens, never on a filter click */
 #stage.gf-run svg g.col > path { transform-box: fill-box; transform-origin: 50% 100%; animation: gfSquashY .52s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i, 0) * 24ms + 80ms); }
 #stage.gf-run svg g.col > text:first-of-type { animation: gfFade .3s ease both; animation-delay: calc(var(--i, 0) * 24ms + 380ms); }
+/* NEW! and the warning drop onto the column once its bar has landed (user, 2026-12-09: they showed before the bars rose) */
+#stage.gf-run svg g.col > g.col-mk { transform-box: fill-box; transform-origin: 50% 100%; animation: gfMk .34s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i, 0) * 24ms + 600ms); }
+@keyframes gfMk { from { opacity: 0; transform: translateY(-10px) scale(.8); } to { opacity: 1; transform: none; } }
+#stage.gf-run ol.rank .newb { animation: gfMk .34s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: 640ms; }   /* the phone list: after its bars */
 .gf-sp i:nth-child(1) { --k: 0; } .gf-sp i:nth-child(2) { --k: 1; } .gf-sp i:nth-child(3) { --k: 2; } .gf-sp i:nth-child(4) { --k: 3; } .gf-sp i:nth-child(5) { --k: 4; } .gf-sp i:nth-child(6) { --k: 5; } .gf-sp i:nth-child(7) { --k: 6; }
 @media (prefers-reduced-motion: reduce) {
   .cs, .cs-scrim, .cs-groups .cs-i, .gf-tray, .pop, .gf-w-r .bar i { animation: none !important; }
@@ -198,6 +202,28 @@ html[data-theme="dark"] .cs-i .ic { box-shadow: none; }
 .ov-links a:hover { color: var(--azure); }
 .gf-emb-chip span { font: 800 12px ui-monospace, Menlo, Consolas, monospace; color: var(--azure); margin-right: 2px; }
 #controls.emb-in-card .gf-emb-chip { display: none; }   /* the chart header has it, so the chip would only wrap onto a row of its own */
+/* Explorer toolbar: Scores / Price / Size stays on the score line (user, 2026-12-09). The bundled Ubuntu Sans sets the score
+   buttons a little wider than the system fallback did, so as the toolbar narrows the buttons tighten first, then the switch
+   keeps only its icons (each button keeps its name as a tooltip and for screen readers), and last the two switches on the
+   right move under the score line, as they already do below 1101px. Measured needs (toolbar content width): 1253px with
+   words, 1191px tightened, 1081px with icons; each step starts about 10px early. */
+@media (min-width: 1101px) {
+  .controls.tb { container: tb / inline-size; }
+  @container tb (max-width: 1264px) {
+    .scopes button { padding-left: 9px; padding-right: 9px; }
+    .sg { padding: 0 3px; }
+    .scopes ~ .modes button { padding-left: 10px; padding-right: 10px; }
+  }
+  @container tb (max-width: 1202px) {
+    .scopes ~ .modes button > span { display: none; }
+    .scopes ~ .modes button { padding-left: 11px; padding-right: 11px; }
+  }
+  @container tb (max-width: 1092px) {   /* the Explorer only: the other toolbars fit beside the switches */
+    .tb-main:has(> .scopes), .tb-main:has(> .scopes) + .tb-side { grid-column: 1 / -1; }
+    .tb-main:has(> .scopes) + .tb-side { justify-self: start; }
+    .scopes ~ .modes button > span { display: inline; }
+  }
+}
 .chead { position: relative; }
 .chead-act { position: absolute; top: 2px; right: 0; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font: 800 12.5px 'Ubuntu Sans', system-ui, sans-serif; color: var(--ink-soft); cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
 .chead-act span { font: 800 12px ui-monospace, Menlo, Consolas, monospace; color: var(--azure); }

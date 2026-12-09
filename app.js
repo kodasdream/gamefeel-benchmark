@@ -447,8 +447,10 @@ function columnChart(items, o) {
       s += unrelOver(d, capPath(cx - bw / 2, cx + bw / 2, top, yB, Math.min(8, bw / 2, h)));
     } else { const cp = capPath(cx - bw / 2, cx + bw / 2, top, yB, Math.min(8, bw / 2, h)); s += `<path d="${cp}" fill="${d.tint}"/>` + unrelOver(d, cp); }
     s += `<text x="${cx.toFixed(1)}" y="${(top - 14).toFixed(1)}" font-size="${vFont.toFixed(1)}" font-weight="800" text-anchor="middle" fill="${C.ink}"${valHalo}>${esc(it.value)}</text>`;
-    if (isNew(d)) s += `<text x="${cx.toFixed(1)}" y="${(top - 52).toFixed(1)}" font-size="20" font-weight="800" letter-spacing="1" text-anchor="middle" fill="${d.tint}">NEW!</text>`;
-    if (isWarn(d)) s += warnSvg(cx, top - (isNew(d) ? 82 : 54));
+    // NEW! and the warning sit in their own group, so when the bars animate they land on the column after it has risen (extras.css)
+    if (isNew(d) || isWarn(d)) s += '<g class="col-mk">' +
+      (isNew(d) ? `<text x="${cx.toFixed(1)}" y="${(top - 52).toFixed(1)}" font-size="20" font-weight="800" letter-spacing="1" text-anchor="middle" fill="${d.tint}">NEW!</text>` : '') +
+      (isWarn(d) ? warnSvg(cx, top - (isNew(d) ? 82 : 54)) : '') + '</g>';
     s += iconSvg(d, (cx - iSize / 2).toFixed(1), yB + 20, iSize);
     s += `<text x="${cx.toFixed(1)}" y="${yB + 92}" font-size="${sFont.toFixed(1)}" font-weight="700" text-anchor="middle" fill="${C.soft}">${esc(d.effort)}</text>`;
     s += `<text x="${cx.toFixed(1)}" y="${yB + 120}" font-size="${sFont.toFixed(1)}" font-weight="600" text-anchor="middle" fill="${C.soft}">${priceLabel(d)}</text>`;
