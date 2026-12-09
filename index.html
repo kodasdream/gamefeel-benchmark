@@ -8,14 +8,16 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" type="image/png" sizes="256x256" href="favicon.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+<link rel="preload" href="fonts/ubuntu-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="extras.css" />
 <script>try { var t = localStorage.getItem('gfTheme'); document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" title="All sections"><span class="burger"><i></i><i></i><i></i></span></button>
-    <div class="brand"><img class="brand-ico" src="favicon.svg" alt="" width="32" height="32" /><div><span class="brand-full">The Gamefeel Benchmark</span><span class="brand-short">GameFeel</span><small>AI models on real dev tasks</small></div></div>
+    <button id="menuBtn" type="button" aria-expanded="false" aria-controls="cs" aria-haspopup="dialog" title="All sections (menu)"><span class="burger"><i></i><i></i><i></i></span></button>
+    <a class="brand" id="brand" href="#overview" title="Back to the main page"><img class="brand-ico" src="favicon.svg" alt="" width="32" height="32" /><div><span class="brand-full">GameFeel Benchmark</span><span class="brand-short">GameFeel</span><small>Models ranked on game feel</small></div></a>
     <button id="sideToggle" type="button" aria-pressed="true" aria-label="Models" title="Show or hide the model list"><span class="glyph" aria-hidden="true">◧</span><span class="st-lbl">Models</span></button>
     <nav class="tabs" id="tabs"></nav>
     <label class="gsearch" title="Search models or labs (press /)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="gq" type="search" placeholder="Search models or labs" autocomplete="off" aria-label="Search models or labs" /><kbd>/</kbd></label>
@@ -43,13 +45,20 @@
   <main class="main">
     <div class="controls" id="controls"></div>
     <div class="ver-banner" id="verBanner" hidden></div>
-    <div class="stage" id="stage"><div class="fig"><p class="notice">Loading the data…</p></div></div>
+    <div class="stage" id="stage"><div class="fig"><div class="gf-load" role="status" aria-live="polite"><span class="gf-ld" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="gf-ld-t">Loading the data…</span></div></div></div>
   </main>
 </div>
-<nav class="menu" id="menu" hidden></nav>
+<div class="cs-scrim" id="csScrim" hidden></div>
+<div class="cs" id="cs" role="dialog" aria-modal="false" aria-label="All sections" hidden>
+  <label class="cs-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="csQ" type="search" placeholder="Jump to a view, model or lab" autocomplete="off" aria-label="Jump to a view, model or lab" /><kbd>esc</kbd></label>
+  <div class="cs-body"><div class="cs-groups" id="csList"></div><aside class="cs-side" id="csSide" aria-label="Preview"></aside></div>
+  <div class="cs-foot" id="csFoot"></div>
+</div>
+<div id="embedRoot" hidden></div>
 <div class="tip" id="tip"></div>
 <div id="exportStage"></div>
 
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

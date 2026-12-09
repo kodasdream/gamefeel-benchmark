@@ -47,13 +47,18 @@ function parseIcon(svgText) {
     .replace(/fill="(?!none)[^"]*"/g, 'fill="currentColor"');
   return { vb: svg.getAttribute('viewBox') || '0 0 24 24', inner: inner.trim() };
 }
+/* display names (user, 2026-12-09): a long working name shows as its short one on every page. The CSVs keep the full name;
+   the rename is applied when the data and the outside scores are read, so every page and every join sees the same name. */
+const MODEL_RENAME = { 'Qwen-4-Flash-Early? (qoHawk)': 'qoHawk' };
+const renameModel = (m) => MODEL_RENAME[m] || m;
 function parseRows(csv, labs) {
   const num = (v) => (v === '' || v == null ? null : Number(v));
   return parseCSV(csv).map((r) => {
     const lab = labs[r.lab_key] || labs.unknown;
     const reComb = num(r.re_combined ?? r.re ?? '');
+    const model = renameModel(r.model);
     return {
-      id: [r.model, r.effort].filter(Boolean).join(' · '), model: r.model, effort: r.effort,
+      id: [model, r.effort].filter(Boolean).join(' · '), model, effort: r.effort,
       lab: lab.lab, tint: lab.colour, icon: lab.icon,
       price: num(r.price_per_task_usd), basis: r.billing, context: r.context,
       timeMin: num(r.minutes_per_task), compress: num(r.context_compression_per_task),
@@ -80,7 +85,7 @@ async function loadData() {
     slugs.map(async (s) => [s, parseIcon(await fetchText(`lab-icons/${s}.svg`))]),
   ));
   const rows = parseRows(csv, labs);
-  return { rows, icons, labs, meta: JSON.parse(meta), versions: versionsText ? JSON.parse(versionsText) : null, external: extText ? parseCSV(extText) : [] };
+  return { rows, icons, labs, meta: JSON.parse(meta), versions: versionsText ? JSON.parse(versionsText) : null, external: extText ? parseCSV(extText).map((r) => ({ ...r, model: renameModel(r.model) })) : [] };
 }
 
 /* ---------- constants ---------- */
@@ -94,7 +99,8 @@ const SCOPES = [
 const SCOPE_LABEL = Object.fromEntries(SCOPES);
 // Overall averages RE combined only — the explorer's RE view toggle (blind/assisted) never changes that.
 const SUBCATEGORY_LIST = SCOPES.slice(1).map(([k, l]) => (k === 're' ? `${l} (combined, 1.5x weight)` : l)).join(', ');   // the seven subcategories the overall averages
-const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['custom', 'Custom'], ['views', 'More views']];
+const TABS = [['overview', 'Overview'], ['explorer', 'Explorer'], ['profiles', 'Profiles'], ['speed', 'Speed'], ['ledger', 'Ledger'], ['method', 'Method'], ['custom', 'Custom'], ['views', 'More views'], ['models', 'Models']];
+const PAGE_KEYS = ['model', 'compare', 'embed'];   // pages opened by a link, not a header tab: one model, head to head, the embed builder (extras.js)
 const BASIS_WORD = { sub: 'subscription', api: 'API', free: 'free' };
 const PRICE_FLOOR = 0.02;          // free models are drawn at this price on the log axis
 // NEW! marks a result that was added to the benchmark less than NEW_DAYS days ago (data/gamefeelbench.csv `added_at`);
@@ -1127,7 +1133,7 @@ function ledgerFigInner(sort, hidden) {
     x = left;
     LEDGER.forEach(([k, , w, anchor]) => {
       if (k === 'model') {
-        s += iconSvg(d, x + 10, y + 10, 32);
+        s += iconSvg(d, x + 10, y + (rowH - 4) / 2 - 16, 32);   // centred on the row, level with the name (it sat 9px high)
         s += `<text x="${x + 52}" y="${ty}" font-size="25" font-weight="800" fill="${C.ink}">${esc(shortName(d))}</text>`;
       } else {
         const tx = anchor === 'end' ? x + w - 14 : x + 14, avg = k === 'avg';
@@ -1657,7 +1663,9 @@ function tilesHTML(hidden, asList = false) {
   add('speed/tps', 'Speed', 'Output tokens per second', miniBars(ranked('tps'), (d) => d.tps, (v) => `${v}`, 3));
   const best = ranked('avg')[0];
   add('profiles', 'Profiles', `${pks.length === 6 ? 'Six' : 'Seven'} scores as one shape per model`, best ? `<svg class="msc" viewBox="0 0 240 92">${[best].map((d) => { const pts = pks.map((k, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / pks.length, r = ((d[k] ?? 0) / 100) * 42; return `${(120 + Math.cos(a) * r).toFixed(1)},${(46 + Math.sin(a) * r).toFixed(1)}`; }); return `<polygon points="${pks.map((k, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / pks.length; return `${(120 + Math.cos(a) * 42).toFixed(1)},${(46 + Math.sin(a) * 42).toFixed(1)}`; }).join(' ')}" fill="none" stroke="${C.track}" stroke-width="1.5"/><polygon points="${pts.join(' ')}" fill="${d.tint}" fill-opacity=".2" stroke="${d.tint}" stroke-width="2"/>`; }).join('')}</svg><p class="tnote">${esc(modelEffort(best))}</p>` : '');
-  add('ledger', 'Ledger', 'Every column for every entry, sortable', `<p class="tbig">${vis.length}<small> entries</small></p><p class="tnote">price, speed, context, all scores</p>`);
+  const lg = ranked('avg').slice(0, 3), lgPrice = (d) => (d.price == null ? '—' : d.free ? 'free' : `$${d.price.toFixed(2)}`);   // a taste of the table itself
+  add('ledger', 'Ledger', 'Every column for every entry, sortable', `<table class="mledg"><thead><tr><th>Model</th><th>Avg</th><th>$/task</th><th>Tok/s</th></tr></thead><tbody>${lg.map((d) =>
+    `<tr><td><span class="ln">${iconHTML(d)}<b>${esc(d.model)}</b></span></td><td><b>${fmt2(d.avg)}</b></td><td>${lgPrice(d)}</td><td>${d.tps ?? '—'}</td></tr>`).join('')}</tbody></table><p class="tnote">${vis.length} entries · price, speed, context and every score</p>`);
   const hm = ranked('avg').slice(0, 5), range = Object.fromEntries(GLANCE_COLS.map(([k]) => { const v = DATA.map((d) => d[k]).filter((x) => x != null); return [k, v.length ? [Math.min(...v), Math.max(...v)] : [0, 1]]; }));
   add('glance', 'Every score at a glance', 'Sortable heatmap of all scores', `<div class="mhm">${hm.map((d) => GLANCE_COLS.map(([k]) => { const [a, b] = range[k], t = d[k] == null ? 0 : (d[k] - a) / (b - a || 1); return `<i style="background:${k === 'avg' ? 'var(--ink)' : heatBg(t)}"></i>`; }).join('')).join('')}</div>`);
   const tb = (d) => valOfPart(d, 're_blind'), ta = (d) => valOfPart(d, 're_assisted');   // as in the view: outdated v1.5.1 runs count too
@@ -1713,7 +1721,7 @@ function overviewHTML(hidden) {
     const pod = top.slice(0, 3).map((d, i) => `<button type="button" class="ov-pod" data-open="explorer/overall/score" style="--c:${d.tint}"><span class="ov-rank">#${i + 1}</span>` +
       `<span class="ov-lg">${iconHTML(d)}</span><span class="ov-nm">${nm(d)}</span>` +
       `<span class="ov-meta"><span class="ov-eff">${ovMeter(d)}${esc(d.effort || '—')}</span>${ovCost(d)}</span>` +
-      `<span class="ov-score">${fmt2(d.avg)}<small>/ 100</small></span>` +
+      `<span class="ov-score"><span data-count="${d.avg}" data-dec="2" data-i="${i}">${fmt2(d.avg)}</span><small>/ 100</small></span>` +
       `<span class="ov-mini">${ks.map((k) => { const [a, b] = range[k], v = d[k]; const h = v == null ? 0 : 6 + 94 * (v - a) / (b - a || 1);
         return `<span><i><b style="height:${h.toFixed(1)}%"></b></i><em>${v == null ? '—' : Math.round(v)}</em>${OV_ABBR[k] || k}</span>`; }).join('')}</span></button>`).join('');
     const lb = top.slice(0, 12);
@@ -1734,10 +1742,11 @@ function overviewHTML(hidden) {
       .map((d) => `<div class="ov-cat"><span class="w">${iconHTML(d)}<span class="t"><b>${nm(d)}</b> <em>${esc(d.effort || '')}</em></span></span><span class="s">${d.avg.toFixed(1)}</span><span class="p">${esc(priceLabel(d))}</span></div>`).join('');
     const eyebrow = `${esc(META.standard || '')}${META.updated ? ` · updated ${esc(shortDate(META.updated))}` : ''}`;
     return '<div class="ov">' +
-      `<section class="ov-hero"><div class="ov-hl"><span class="ov-eyebrow">${eyebrow}</span><h1>AI models, ranked on real game development</h1>` +
-      `<p>Each model adds content and balance changes to 12 unpublished games, then is scored on coding, gamefeel, creativity and how well it judges other people's designs, across more than 70,000 tasks.</p></div>` +
+      // the version line sits under the paragraph, so the headline starts level with the top of the three cards (user, 2026-12-09)
+      `<section class="ov-hero"><div class="ov-hl"><h1>Game development, focused on creativity and game balancing</h1>` +
+      `<p>Each model adds content and balance changes to 12 unpublished games, then is scored on coding, gamefeel, creativity and how well it judges other people's designs, across more than 70,000 tasks.</p><span class="ov-eyebrow">${eyebrow}</span></div>` +
       `<div class="ov-podium">${pod || '<p class="ov-empty">No model with every score is shown.</p>'}</div></section>` +
-      `<div class="ov-cols"><section class="ov-card"><header><h2>Overall leaderboard</h2><a data-open="explorer/overall/score">See every score →</a></header>` +
+      `<div class="ov-cols"><section class="ov-card"><header><h2>Overall leaderboard</h2><span class="ov-links"><a data-open="embed/overall">Embed top 5</a><a data-open="explorer/overall/score">See every score →</a></span></header>` +
       `<div class="ov-desk">${chart}</div><div class="ov-mob">${list}</div>${foot ? `<p class="ov-fn">${esc(foot)}</p>` : ''}</section>` +
       `<div class="ov-stack"><section class="ov-card"><header><h2>Category leaders</h2></header>${cats}</section>` +
       (val ? `<section class="ov-card"><header><h2>Best value</h2><span class="ov-sub">score ≥ 40, most points per $</span></header>${val}</section>` : '') + '</div></div>' +
@@ -1965,7 +1974,8 @@ function quadMini(pts, ax) {   // gallery preview: the four quadrants and a dot 
 }
 /* ---------- More views: one gallery of every extra chart; a card opens its view, "← More views" comes back ---------- */
 const GALLERY = [
-  ['Model comparisons', ['agentic', 'balance', 'glance', 'general']],
+  ['Model comparisons', ['agentic', 'balance', 'general']],
+  ['Tables', ['glance', 'ledger']],   // the heatmap and the Ledger: every number, in rows
   ['Reverse evaluation', ['rehelp', 'released', 'explorer/re/score/blind-hard-human']],
   ['Cost, size and speed', ['explorer/overall/p2p', 'explorer/overall/size', 'speed/tps', 'effort']],
   ['Over time', ['progress']],
@@ -1979,12 +1989,13 @@ function galleryCards(hidden) {
 const cardHTML = (t) => `<button type="button" class="tile" data-open="${t.go}"><span class="th"><b>${esc(t.title)}</b><span class="arrow">↗</span></span><small>${esc(t.sub)}</small><div class="tb">${t.body}</div></button>`;
 function galleryHTML(hidden) {
   const tiles = galleryCards(hidden);
-  return '<div class="gal"><header class="gal-head"><h1>More views</h1><p>Every extra chart in one place. Pick one to open it; the <b>← More views</b> button above each chart brings you back here.</p></header>' +
+  return '<div class="gal"><header class="gal-head"><h1>More views</h1><p>Every extra chart, and the full ledger, in one place. Pick one to open it; the <b>← More views</b> button above each chart brings you back here.</p></header>' +
     GALLERY.map(([group, keys]) => { const cards = keys.filter((k) => tiles[k]).map((k) => cardHTML(tiles[k])).join(''); return cards ? `<section class="gal-g"><h2>${esc(group)}</h2><div class="tiles">${cards}</div></section>` : ''; }).join('') + '</div>';
 }
 function galleryStrip(hidden) {   // the Overview's More views: the same cards, without the group headings
   const tiles = galleryCards(hidden);
-  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k]).map((k) => cardHTML(tiles[k])).join('')}</div>`;
+  // the Overview keeps its twelve chart cards (three full rows); the Ledger is one click away on the More views page
+  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k] && k !== 'ledger').map((k) => cardHTML(tiles[k])).join('')}</div>`;
 }
 
 /* ---------- method / how it works page ---------- */
@@ -2008,6 +2019,8 @@ const state = {
   openOnly: false, hideUnrel: false, q: '', reLog: true,
   gsort: { key: 'avg', dir: -1 }, hsort: { key: 'gain', dir: -1 }, rsort: { key: 'gap', dir: -1 }, rmode: 'pts', asort: { key: 'gap', dir: -1 }, emetric: 'avg', gmetric: 'avg',
   cw: null, cgap: false, cmax: '',
+  model: '', modelEffort: '', cmpA: '', cmpB: '',   // model page (family and effort slugs) and head to head (two entry slugs)
+  emb: { scope: 'overall', theme: 'auto', open: false, unrel: true, title: true },   // embed builder
 };
 
 /* The open-weights switch hides every closed (or unflagged) model in every view, on top of the ticks in the model list. */
@@ -2024,6 +2037,7 @@ function buildCurrent() {
   const hidden = viewHidden();
   if (state.tab === 'overview') return { html: overviewHTML(hidden) };
   if (state.tab === 'views') return { html: galleryHTML(hidden) };
+  if (state.tab === 'models' || PAGE_KEYS.includes(state.tab)) return { html: pageHTML(state.tab) };   // extras.js
   if (phone && state.tab === 'explorer' && state.mode === 'score') return { html: rankListHTML(state.scope, hidden) };
   switch (state.tab) {
     case 'glance': return { html: glanceHTML(state.gsort, hidden) };
@@ -2076,14 +2090,16 @@ function controlsHTML() {
       // the score to show, grouped the way the benchmark is built (Coding and Creativity have two and three parts), then the chart type
       return `<div class="scopes" role="group" aria-label="Score">${SCOPE_GROUPS.map(([cap, ks]) => `<div class="sg${cap ? ' cap' : ''}">${cap ? `<span class="sgc">${cap}</span>` : ''}<div class="sgb">${ks.map((k) =>
         `<button type="button" data-scope="${k}" class="${state.scope === k ? 'on' : ''}" aria-pressed="${state.scope === k}" title="${esc(SCOPE_LABEL[k])}">${SCOPE_BTN[k]}</button>`).join('')}</div></div>`).join('')}</div>` +
-        `<div class="modes" role="group" aria-label="Chart type">${MODES.map(([k, l, t]) => `<button type="button" data-mode="${k}" class="${state.mode === k ? 'on' : ''}" aria-pressed="${state.mode === k}" title="${t}">${MODE_ICON[k]}<span>${l}</span></button>`).join('')}</div>`;
+        `<div class="modes" role="group" aria-label="Chart type">${MODES.map(([k, l, t]) => `<button type="button" data-mode="${k}" class="${state.mode === k ? 'on' : ''}" aria-pressed="${state.mode === k}" title="${t}">${MODE_ICON[k]}<span>${l}</span></button>`).join('')}</div>` +
+        (state.scope === 'overall' || state.scope === 're' ? `<button type="button" class="chip plain gf-emb-chip" data-gf-embed="${state.scope}" title="Embed the top 5 of this score on your own page"><span aria-hidden="true">&lt;/&gt;</span> Embed top 5</button>` : '');
     case 'profiles':
       return DATA.filter((d) => d.complete).map((d) => `<button type="button" class="chip ${state.prof.has(d.id) ? 'on' : ''}" data-prof="${esc(d.id)}">${iconHTML(d)}${esc(d.model)} <span style="opacity:.6">${esc(d.effort)}</span></button>`).join('') +
         '<button type="button" class="chip plain" data-act="top3">reset to top 3</button>';
     case 'speed':
       return `<div class="modes" role="group" aria-label="Speed measure"><button type="button" data-metric="tps" class="${state.metric === 'tps' ? 'on' : ''}" aria-pressed="${state.metric === 'tps'}">Tokens per second</button><button type="button" data-metric="min" class="${state.metric === 'min' ? 'on' : ''}" aria-pressed="${state.metric === 'min'}">Minutes per task</button></div>`;
-    case 'ledger':
-      return '<span class="slim-cap"><span class="desk-only">Full ledger · click any column heading to sort</span><span class="mob-only">Full ledger</span></span>';
+    case 'ledger':   // opened from More views: the same way back as the other extra views
+      return '<button type="button" class="crumb-btn" data-goto="views" title="Back to every extra chart"><span class="crumb-k">← More views</span><span class="crumb-sep">·</span><span>Ledger</span></button>' +
+        '<span class="slim-cap"><span class="desk-only">click any column heading to sort</span></span>';
     case 'method':
       return '<span class="crumb">Methodology</span><span class="crumb-sub">How Reverse-Evaluation and Visuals are scored</span>';
     case 'views':
@@ -2093,6 +2109,8 @@ function controlsHTML() {
     case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance':
       return `<button type="button" class="crumb-btn" data-goto="views" title="Back to every extra chart"><span class="crumb-k">← More views</span><span class="crumb-sep">·</span><span>${esc(EXTRA.find((e) => e[0] === state.tab)[1])}</span></button>` +
         (state.tab === 'balance' ? `<div class="modes" role="group" aria-label="RE scale"><span class="seg-cap">RE scale</span>${[['1', 'Log'], ['0', 'Linear']].map(([v, l]) => `<button type="button" data-relog="${v}" class="${String(+state.reLog) === v ? 'on' : ''}" aria-pressed="${String(+state.reLog) === v}">${l}</button>`).join('')}</div>` : '');
+    case 'models': case 'model': case 'compare': case 'embed':
+      return pageControlsHTML(state.tab);   // extras.js
     default: return '';
   }
 }
@@ -2148,12 +2166,13 @@ function renderSidebar() {
 function render() {
   // the RE view toggle applies to the explorer's RE section only; every other tab and view uses combined
   RE_VIEW = state.tab === 'explorer' && state.scope === 're' ? state.reView : 'combined';
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
+  const hlTab = state.tab === 'model' || state.tab === 'compare' ? 'models' : state.tab;   // a model page and head to head sit under the Models tab
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === hlTab));
   const isProf = state.tab === 'profiles';
-  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom';
+  const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom' || state.tab === 'models' || PAGE_KEYS.includes(state.tab);
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
-    : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>` +
+    : PAGE_KEYS.includes(state.tab) ? '' : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>` +
       `<button type="button" class="oswitch" role="switch" aria-checked="${state.hideUnrel}" data-hide-unrel="${state.hideUnrel ? '0' : '1'}" title="Hide results of unreleased models: test builds and stealth models, drawn striped"><span>Hide unreleased</span><span class="knob" aria-hidden="true"></span></button>`;
   $('#controls').className = `controls tb${isProf ? ' is-profiles' : ''}${isSlim ? ' is-slim' : ''}`;
   $('#controls').innerHTML = `<div class="tb-main${isProf ? ' is-profiles' : ''}">${controlsHTML()}</div><div class="tb-side">${sideCtrl}</div>` + subControlsHTML();
@@ -2162,8 +2181,12 @@ function render() {
   const f = buildCurrent();
   const sentence = (t) => { const x = t.toLowerCase().replace(/\bre\b/g, 'RE').replace(/\bgci\b/g, 'GCI'); return x[0].toUpperCase() + x.slice(1); };
   const fi = FRAME_INFO, y0 = fi ? fi.y : 0;
+  // Overall and RE charts: "Embed top 5" sits in the chart's own header (the toolbar chip stays only where there is no chart header)
+  const embAct = !f.html && state.tab === 'explorer' && (state.scope === 'overall' || state.scope === 're')
+    ? `<button type="button" class="chead-act" data-gf-embed="${state.scope}" title="Embed the top 5 of this score on your own page"><span aria-hidden="true">&lt;/&gt;</span> Embed top 5</button>` : '';
+  $('#controls').classList.toggle('emb-in-card', !!embAct);
   $('#stage').innerHTML = f.html ? `<div class="fig sections">${f.html}</div>`
-    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead"><h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
+    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead">${embAct}<h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
       (fi.lines.length > 1 ? `<details><summary>How to read this chart</summary>${fi.lines.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}</details>` : '') +
       `</header><svg viewBox="0 ${y0} ${f.W} ${f.H - y0}" xmlns="http://www.w3.org/2000/svg">${f.body}</svg></section></div>`;
   // the crop sits just below the title block; a chart label that reaches above it (the radar's top axis) moves the crop up
@@ -2175,6 +2198,7 @@ function render() {
     if (top < y0) { above.forEach((t) => t.remove()); svg.setAttribute('viewBox', `0 ${top - 8} ${f.W} ${f.H - top + 8}`); }
   }
   renderMenu();
+  gfAfterRender();   // extras.js: close the menu, page title, count-up and bar motion when the page changed
   if (state.tab === 'method' && state.methodSec) {
     const target = $(`#method-${state.methodSec}`);
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -2205,7 +2229,8 @@ addEventListener('resize', () => { clearTimeout(fillT); fillT = setTimeout(fillT
    #general). Hashes are read case-insensitively, these aliases are understood, and anything else opens Overview. */
 const HASH_ALIAS = { '': 'overview', home: 'overview', start: 'overview', more: 'views', 'more-views': 'views', gallery: 'views',
   leaderboard: 'explorer', scores: 'explorer', charts: 'explorer', weights: 'custom', 'custom-weights': 'custom', methods: 'method', 'how-it-works': 'method',
-  heatmap: 'glance', 'blind-vs-assisted': 'rehelp', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix' };
+  heatmap: 'glance', 'blind-vs-assisted': 'rehelp', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix',
+  browse: 'models', 'all-models': 'models', 'head-to-head': 'compare', h2h: 'compare', versus: 'compare', vs: 'compare', widget: 'embed', embeds: 'embed', 'embed-top-5': 'embed' };
 function normHash(raw) {
   let parts = decodeURIComponent(raw).trim().toLowerCase().replace(/\s+/g, '-').split('/');
   const t = parts[0];
@@ -2218,7 +2243,10 @@ function normHash(raw) {
 }
 function readHash() {
   const [tab, a, b, c] = normHash(location.hash.slice(1));
-  state.tab = TABS_KEYS.includes(tab) || EXTRA_KEYS.includes(tab) ? tab : 'overview';   // an unknown page opens Overview, never the page you were on
+  state.tab = TABS_KEYS.includes(tab) || EXTRA_KEYS.includes(tab) || PAGE_KEYS.includes(tab) ? tab : 'overview';   // an unknown page opens Overview, never the page you were on
+  if (tab === 'model') { state.model = a || ''; state.modelEffort = b || ''; }          // model/<model>[/<effort>]
+  if (tab === 'compare') { state.cmpA = a || ''; state.cmpB = b || ''; }                 // compare/<entry>/<entry>
+  if (tab === 'embed' && SCOPES.some(([k]) => k === a)) state.emb.scope = a;             // embed/<score>
   if (tab === 'explorer') {
     if (SCOPES.some(([k]) => k === a)) state.scope = a;
     if (['score', 'p2p', 'size'].includes(b)) state.mode = b;
@@ -2246,6 +2274,9 @@ function writeHash() {
     else if (state.scope === 're' && state.reView !== 'combined' && activeReViews().includes(state.reView)) h += `/${state.reView}`;
   }
   if (state.tab === 'speed') h += `/${state.metric}`;
+  if (state.tab === 'model' && state.model) h += `/${state.model}${state.modelEffort ? `/${state.modelEffort}` : ''}`;
+  if (state.tab === 'compare' && state.cmpA && state.cmpB) h += `/${state.cmpA}/${state.cmpB}`;
+  if (state.tab === 'embed') h += `/${state.emb.scope}`;
   if (state.tab === 'balance' && !state.reLog) h += '/linear';
   if (state.tab === 'method' && state.methodSec) h += `/${state.methodSec}`;
   if (state.tab === 'custom') {
@@ -2300,7 +2331,9 @@ async function switchVersion(verId) {
   if (!v) return;
   let bundle = VERSION_CACHE.get(verId);
   if (!bundle) {
-    const csvText = await fetchText(v.csv);
+    $('#stage').innerHTML = `<div class="fig">${loaderHTML()}</div>`;   // the score-stack loader while the version's CSV loads
+    let csvText;
+    try { csvText = await fetchText(v.csv); } catch (err) { console.error(err); render(); return; }
     const rows = parseRows(csvText, LABS_MAP);
     const baseGci = (LATEST_BUNDLE && LATEST_BUNDLE.meta && LATEST_BUNDLE.meta.gci) || {};
     const meta = {
@@ -2345,9 +2378,11 @@ const TAB_ICON = {
   ledger: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg>',
   method: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h5a2 2 0 0 1 2 2v9.5a1.5 1.5 0 0 0-1.5-1.5h-5.5zM16.5 4.5h-5a2 2 0 0 0-2 2v9.5a1.5 1.5 0 0 1 1.5-1.5h5.5z"/></svg>',
 };
-const HEADER_TABS = ['overview', 'explorer', 'profiles', 'ledger', 'custom', 'views'];   // Speed and Method are in the ☰ menu (keys 4 and 6 still work)
+const HEADER_TABS = ['overview', 'explorer', 'profiles', 'models', 'custom', 'views'];   // Speed and Method are in the ☰ menu (keys 4 and 6 still work); Ledger lives in More views (key 5 and #ledger still work); Models is key 9, Head to head key 0
+TAB_ICON.models = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3.5" width="6" height="6" rx="1.6"/><rect x="11" y="3.5" width="6" height="6" rx="1.6"/><rect x="3" y="11.5" width="6" height="5" rx="1.6"/><path d="M11 14h6"/></svg>';
 const HEADER_LABEL = { views: 'More' };   // user, 2026-11-30: the header says More; the menu and the page keep More views
-$('#tabs').innerHTML = TABS.map(([k, l], i) => (!HEADER_TABS.includes(k) ? '' : `<button type="button" data-tab="${k}"><span class="tab-ico" aria-hidden="true">${TAB_ICON[k] || ''}</span><span class="tab-lbl">${HEADER_LABEL[k] || l}</span><kbd>${i + 1}</kbd></button>`)).join('');
+$('#tabs').innerHTML = HEADER_TABS.map((k) => { const i = TABS_KEYS.indexOf(k), l = TABS[i][1];
+  return `<button type="button" data-tab="${k}"><span class="tab-ico" aria-hidden="true">${TAB_ICON[k] || ''}</span><span class="tab-lbl">${HEADER_LABEL[k] || l}</span><kbd>${i + 1}</kbd></button>`; }).join('');
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   state.tab = b.dataset.tab; render();
@@ -2355,7 +2390,7 @@ $('#tabs').addEventListener('click', (e) => {
 $('#controls').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const ds = b.dataset;
-  if (ds.openMenu) { e.stopPropagation(); setMenu($('#menu').hidden); return; }
+  if (ds.openMenu) { e.stopPropagation(); setMenu(!CS.open); return; }
   if (ds.msec) { state.methodSec = ds.msec; render(); return; }
   if (ds.goto) { state.tab = ds.goto; render(); return; }
   if (ds.relog) { state.reLog = ds.relog === '1'; render(); return; }
@@ -2491,26 +2526,23 @@ const EXTRA_ICON = {
   general: sv('<path d="M3 17h14M3 17V3"/><circle cx="7" cy="12" r="1.3"/><circle cx="11" cy="9" r="1.3"/><circle cx="15" cy="5.5" r="1.3"/>'),
   progress: sv('<path d="M3 15l4.5-4.5 3 3L17 6"/><path d="M13 6h4v4"/>'),
 };
-function renderMenu() {
-  const item = (k, l, sub, ico, key) => `<button type="button" data-goto="${k}" class="${state.tab === k || (k === 'views' && EXTRA_KEYS.includes(state.tab)) ? 'on' : ''}"><span class="mi">${ico || ''}</span><span class="mt"><b>${esc(l)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${key <= 9 ? `<kbd>${key}</kbd>` : ''}</button>`;
-  $('#menu').innerHTML = `<div class="mcol"><div class="mhead">Views</div>${TABS.map(([k, l], i) => item(k, l, MENU_SUB[k], TAB_ICON[k], i + 1)).join('')}</div>` +
-    '';   // user, 2026-11-30: the extra charts are one entry (More views, the gallery), not listed one by one
-}
-const setMenu = (open) => { $('#menu').hidden = !open; $('#menuBtn').setAttribute('aria-expanded', String(open)); if (open) setVerMenu(false); };
-const setVerMenu = (open) => { const m = $('#verMenu'), b = $('#verBtn'); if (!m || !b) return; m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) { $('#menu').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } };
-$('#menuBtn').addEventListener('click', (e) => { e.stopPropagation(); setMenu($('#menu').hidden); });
-$('#menu').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (!b) return; state.tab = b.dataset.goto; setMenu(false); render(); });
+/* The menu is the command sheet in extras.js (user, 2026-12-09: variant A of the menu redesign). It lists the views in groups,
+   previews the one you point at, and searches views and models together. These three hand over to it. */
+function renderMenu() { csRender(); }
+const setMenu = (open) => csSet(open);
+const setVerMenu = (open) => { const m = $('#verMenu'), b = $('#verBtn'); if (!m || !b) return; m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) csSet(false); };
+$('#menuBtn').addEventListener('click', (e) => { e.stopPropagation(); csSet(!CS.open); });
 document.addEventListener('click', (e) => {
-  if (!$('#menu').hidden && !e.target.closest('#menu')) setMenu(false);
   const vm = $('#verMenu');
   if (vm && !vm.hidden && !e.target.closest('#verDrop')) setVerMenu(false);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { setMenu(false); setVerMenu(false); return; }
-  if (e.key === '/' && e.target.tagName !== 'INPUT' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); $('#gq').focus(); return; }
-  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
-  const i = '123456789'.indexOf(e.key);   // 1-8 tabs, 9 the first extra view (the rest via ☰)
+  if (e.key === '/' && e.target.tagName !== 'INPUT' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); (CS.open ? $('#csQ') : $('#gq')).focus(); return; }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const i = '123456789'.indexOf(e.key);   // 1-8 tabs, 9 Models, 0 Head to head (the extra views are in More views)
   if (i >= 0) { state.tab = i < TABS_KEYS.length ? TABS_KEYS[i] : EXTRA_KEYS[i - TABS_KEYS.length]; render(); }
+  else if (e.key === '0') { state.tab = 'compare'; render(); }
 });
 let wasPhone = isPhone();
 addEventListener('resize', () => { if (isPhone() !== wasPhone) { wasPhone = isPhone(); render(); } });
@@ -2580,14 +2612,19 @@ window.renderExport = (name) => {
    export script can wait for it. */
 async function init() {
   try {
+    // the bundled Ubuntu Sans loads alongside the data, so the charts measure their labels in the real font (never longer than 2.5s)
+    const fontsIn = document.fonts ? Promise.race([Promise.all(['400 16px "Ubuntu Sans"', '800 16px "Ubuntu Sans"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : null;
     ({ rows: DATA, icons: ICONS, labs: LABS_MAP, meta: META, versions: VERSIONS, external: EXTERNAL } = await loadData());
+    await fontsIn;
   } catch (err) {
     console.error(err);
     $('#stage').innerHTML = `<div class="fig"><p class="notice">The data could not be loaded (${esc(err.message)}). ` +
       'Open the page from its web address, not as a local file. The README explains how to preview it.</p></div>';
+    if (EMBED) embedError(err);
     return;
   }
   deriveFields();
+  if (EMBED) { renderEmbed(); return; }   // ?embed=overall|re|...: only the top-5 widget (extras.js), no app
   if (VERSIONS && VERSIONS.versions) {
     const latestInfo = VERSIONS.versions.find((x) => x.is_latest);
     META.is_historical = false;
@@ -2626,4 +2663,5 @@ async function init() {
   }
   render();
 }
-init();
+// extras.js (the menu, the model pages, the embed) is the next script on the page: start once both have run
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
