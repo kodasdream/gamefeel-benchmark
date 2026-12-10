@@ -111,8 +111,9 @@ const DAY_MS = 86400000;
 const DEFAULT_OFF = ['gpt-6-astra-pro', 'Qwen-4-27B-Early? (qoDuck)'];
 const DEFAULT_OFF_RE = /^qwen-4-max[- ]preview/i;   // user, 2026-12-05: every Qwen-4-Max-Preview variant is unticked by default and left out of the exports
 const DEFAULT_OFF_SPACE_BUNNY = /^space[- ]?bunny/i;   // user, 2026-12-06: Space Bunny (every effort) is unticked by default and left out of the exports, but can be ticked on
+const DEFAULT_OFF_SONNET_NEXT = /^sonnet[- ]?next/i;   // user, 2026-12-10: every Sonnet-next build is unticked by default, same rules; Opus-Next stays on
 // An export run can turn default-off models back on: window.EXPORT_INCLUDE = ['Space Bunny', ...] (set from GF_INCLUDE by the export scripts)
-const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model) || DEFAULT_OFF_RE.test(d.model) || DEFAULT_OFF_SPACE_BUNNY.test(d.model);
+const isDefaultOff = (d) => DEFAULT_OFF.includes(d.model) || DEFAULT_OFF_RE.test(d.model) || DEFAULT_OFF_SPACE_BUNNY.test(d.model) || DEFAULT_OFF_SONNET_NEXT.test(d.model);
 const exportIncluded = (d) => (window.EXPORT_INCLUDE || []).some((n) => d.model.toLowerCase().startsWith(String(n).toLowerCase()));
 const isNew = (d) => { if (META.is_historical || !d.addedAt) return false; const t = Date.parse(d.addedAt + 'T00:00:00'); return Number.isFinite(t) && (Date.now() - t) < NEW_DAYS * DAY_MS; };
 const isWarn = (d) => /qoduck|qohawk/i.test(d.model);   // kept permanently: an orange ! in a triangle over their results
