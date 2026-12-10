@@ -85,4 +85,4 @@ Muse Ember 1.1,High,meta,Meta AI,0.09,api,,,,,,,,,,,0.05,,,0.0480299,,,,,Partial
 Qwen4-35B-A3B,Max,alibaba,Alibaba Qwen,0.36,api,,,,,,,,,,,1.68,3.93,,2.28551,,yes,113.7,"BF16, 56.8B stored params (Hugging Face)",,,,,0.14,1.17,,,,,,2026-12-04,
 Ergo-1.0,Max,amazon,Amazon,0.99,api,1M,,,,,,,,,,0.83,0.58,12.58,2.45846,,yes,626.1,"MXFP4, 1.1T params (Hugging Face)",,,,,0.31,0.29,,,,,,2026-12-05,
 Qwen-4-27B-Early? (qoDuck),XHigh,alibaba,Alibaba Qwen,0.16,api,,,,,,,,,,,,,,5.19016,,,,,,,,,,,v1.5.1,5.76,2.01,,,2026-11-12,yes
-Sonnet-next (ba51),XHigh,anthropic,Anthropic,,api,,,,,,,,,,,9.93,,,11.9428,,,,,,,,,2.2,,,,,,,2026-12-10,yes
+Sonnet-next (ba51),XHigh,anthropic,Anthropic,0.24,api,,,,,,,,,,,9.93,,,11.9428,,,,,,,,,2.2,,,,,,,2026-12-10,yes
