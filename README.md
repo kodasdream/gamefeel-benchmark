@@ -136,6 +136,8 @@ A blank score means the model has no score for that subcategory.
 
 **Profiles.** Each picked model is one shape on the radar, in a colour of its own (not its lab's, so two models from one lab can be told apart), with up to 6 models at once. By default each corner of the radar runs from the lowest score any ranked model got there (the dashed inner ring) to the highest (the outer ring), and each corner's range is printed under its name, so the shapes spread out instead of bunching in the middle; the Scale switch goes back to a plain 0 to 100 on every corner. Beside the radar, the picked models are listed with their overall score, rank, strongest and weakest score and a × to remove them. Under the list are an "Add a model" picker (the header search narrows it) and presets: Top 3, Top 5, Best open weights, Clear. Below, a score-by-score table gives the numbers, with the highest picked score in each row in bold. Pointing at a model fades the other shapes. The pick is kept in the link (`#profiles/<entry>,<entry>`), so a set of models can be shared; the default top 3 keeps the plain `#profiles`.
 
+**Blind Hard on the AECI scale** (More views, "Benchmark difficulty" section; `#aeci`, `#aeci/method`): two infographics, an outside estimate of where RE Blind Hard would sit on Anthropic's AECI difficulty scale (about 199.75) and how it was estimated. Its two gallery cards open the same page at the estimate or at the method; the Estimate and Method buttons jump between them, and each image opens full size. The images are drawn at 1600px and saved at 2x as lossless WebP. They are not part of the data or the scores, and the Overview's More views strip leaves them out so it keeps its twelve chart cards.
+
 The widget lives at `?embed=<score>` and takes these options: `view` (RE only: `combined`, `blind`, `assisted`, `released`, `blind-hard`, `assisted-hard`), `theme` (`light`, `dark`, or leave out to follow the visitor), `n` (3 to 10 rows, default 5), `open=1` (open-weights models only), `unreleased=0` (hide unreleased builds) and `title=0` (no title bar). The page posts its height to the parent (`{gf: 'embed-height', height}`), which the snippet's small script uses to size the frame.
 
 ## Preview the site on your computer
@@ -154,4 +156,4 @@ Then open [http://localhost:8000](http://localhost:8000) in a browser.
 - `extras.js`, `extras.css`: the ☰ command sheet, the Models, model and head-to-head pages, the embed widget and builder, and the motion (loading staircase, count-up, squash-and-stretch bars)
 - `data/`: the published data (CSV and one small metadata file)
 - `lab-icons/`: the lab logos, as SVG
-- `assets/`: visual explainer graphics shown on the website's Method page
+- `assets/`: visual explainer graphics shown on the website's Method page, and the two RE Blind Hard AECI infographics (`aeci-*.webp`) shown under More views
