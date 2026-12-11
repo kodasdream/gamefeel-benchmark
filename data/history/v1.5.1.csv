@@ -21,7 +21,7 @@ Gemini-4-Argon,High,google,Google DeepMind,4.6,sub,1M,35,1,158,63,55,35,30,65,30
 Ling-3.2-Flash,Max,ant,Ant Group,0.88,api,256K,48,2,77,40,45,30,30,40,32,1.5,,,1.65,29.3,yes,550,Q8,,,30.98,2026-11-05,,,,,,,,2026-11-07,
 Nemotron-3.5-Super-VL,Max,nvidia,NVIDIA,0.01,api,1M,9,0,480,9,2,27,25,25,25,4.32,,,4.752,16,yes,60,quantization not stated,,14,17.75,2026-10-15,,,,,,,,2026-11-07,
 Kimi K3.1-Pro,Max,moonshot,Moonshot AI,2.1,api,1M,77,2,73,63,55,10,10,45,27,0.1,13.71,15.83,7.329,29.5,yes,3000,quantization not stated,,46,31.18,2026-10-23,,,,,,,,2026-11-07,
-Qwen-4-27B-Early? (qoDuck),XHigh,alibaba,Alibaba Qwen,0.16,api,1M,185,5,370,64,63,51,43,48,28,5.76,,,6.336,40.9,,,,,,,,,,,,,,,,yes
+Qwen-4-27B-Early? (qoDuck),XHigh,alibaba,Alibaba Qwen,0.16,api,1M,185,5,370,64,63,51,43,48,28,5.76,,,6.336,40.9,,,,,,,,,,,,,,,2026-11-12,yes
 Sonnet-5.5,Max,anthropic,Anthropic,7.8,sub,1M,90,1,120,65,65,48,39,54,21,9.82,,,10.802,41.1,no,,,,55,42.73,2026-09-28,,,,,,,,2026-11-07,
 Qwen-4-Flash-Early? (qoHawk),Max,alibaba,Alibaba Qwen,0.4,api,1M,23,1,240,65,63,52,54,65,30,11.94,27.36,,17.1828,47.3,no,,,,,,,,,,,,,,2026-11-12,yes
 Gpt-6.1-Sol,XHigh,openai,OpenAI,0.26,sub,1M,,,,,,,,,,3.93,,,4.323,,no,,,"Semi-private subset of the RE test, 748 tasks",52,,2026-09-29,,,,,,,,2026-11-12,
