@@ -354,9 +354,12 @@ function iconHTML(d) {
   return `<span class="mico" style="color:${d.tint}"><svg viewBox="${ic.vb}" fill="currentColor" aria-hidden="true">${ic.inner}</svg></span>`;
 }
 let FRAME_INFO = null;   // PROPOSAL: the last figure's title block, so the app can show it as an HTML header
+const EXPORT_LOGO = `<defs><clipPath id="gf-xlogo-clip"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="#3976ef"/><g clip-path="url(#gf-xlogo-clip)"><rect x="38" y="49" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="38" y="42" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="45" y="49" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="45" y="42" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="45" y="35" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="45" y="28" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="52" y="49" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="52" y="42" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="52" y="35" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="52" y="28" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="52" y="21" width="6" height="6" rx="1" fill="#1b2434" fill-opacity=".45"/><rect x="52" y="14" width="6" height="6" rx="1" fill="#ffffff"/></g><path d="M35 21.6A13.6 13.6 0 1 0 38.6 34.6H27" fill="none" stroke="#ffffff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 25V15.5Q43 11 47.5 11H49.5M39.5 17H47" fill="none" stroke="#ffffff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>`;   // site/favicon.svg, drawn in the top right of every exported figure (user, 2026-12-12)
 function frame(w, h, title, lines) {
   FRAME_INFO = { title, lines, y: 188 + 36 * lines.length - 6 };
   let s = `<rect width="${w}" height="${h}" rx="36" fill="#ffffff"/>`;
+  const LG = Math.round(0.85 * Math.max(120, 188 + 36 * (lines.length - 1) - 50 + 6));   // top of the kicker to about the last subtitle line
+  s += `<svg class="gf-xlogo" x="${w - 62 - LG}" y="50" width="${LG}" height="${LG}" viewBox="2 2 60 60">${EXPORT_LOGO}</svg>`;
   s += `<text x="64" y="74" font-size="22" font-weight="700" letter-spacing="5" fill="${C.faint}">THE GAMEFEEL BENCHMARK${standardTag()}</text>`;
   s += `<text x="64" y="140" font-size="60" font-weight="800" fill="${C.ink}">${esc(title)}</text>`;
   lines.forEach((t, i) => { s += `<text x="64" y="${188 + i * 36}" font-size="25" font-weight="500" fill="${C.soft}">${esc(t)}</text>`; });
@@ -2243,6 +2246,7 @@ function render() {
   // the crop sits just below the title block; a chart label that reaches above it (the radar's top axis) moves the crop up
   const svg = !f.html && $('#stage .card.chart svg');
   if (svg) {
+    svg.querySelectorAll('.gf-xlogo').forEach((g) => g.remove());   // the logo is for exports; the page header has its own brand
     let top = y0;
     const above = [];
     svg.querySelectorAll('text').forEach((t) => { const bb = t.getBBox(); if (bb.y + bb.height > y0 + 2) { if (bb.y < top) top = bb.y; } else above.push(t); });
