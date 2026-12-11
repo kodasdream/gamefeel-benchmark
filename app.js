@@ -1259,6 +1259,7 @@ const EXTRA = [
   ['progress', 'Progress over time', 'GCI, the best score so far, by date'],
   ['agentic', 'Creativity vs Agentic Coding', 'Gamefeel creativity against agentic coding benchmarks'],
   ['balance', 'Game Balance Judgment vs Agentic Coding', 'Gamefeel RE against Terminal-Bench 4.1'],
+  ['aeci', 'Blind Hard on the AECI scale', 'Its estimated difficulty against Anthropic’s benchmark chart'],
 ];
 const EXTRA_KEYS = EXTRA.map((e) => e[0]);
 const isPhone = () => matchMedia('(max-width: 700px)').matches;
@@ -1982,6 +1983,7 @@ const GALLERY = [
   ['Model comparisons', ['agentic', 'balance', 'general']],
   ['Tables', ['glance', 'ledger']],   // the heatmap and the Ledger: every number, in rows
   ['Reverse evaluation', ['rehelp', 'released', 'explorer/re/score/blind-hard-human']],
+  ['Benchmark difficulty', ['aeci', 'aeci/method']],   // user, 2026-12-11: the RE Blind Hard AECI estimate, two infographics
   ['Cost, size and speed', ['explorer/overall/p2p', 'explorer/overall/size', 'speed/tps', 'effort']],
   ['Over time', ['progress']],
 ];
@@ -1989,6 +1991,8 @@ function galleryCards(hidden) {
   const tiles = Object.fromEntries(tilesHTML(hidden, true).map((t) => [t.go, t]));
   tiles.agentic = { go: 'agentic', title: 'Creativity vs Agentic Coding', sub: 'Gamefeel creativity against agentic coding benchmarks', body: quadMini(visibleOnly(agenticPoints(), hidden), QUAD_AXES.agentic) };
   tiles.balance = { go: 'balance', title: 'Game Balance Judgment vs Agentic Coding', sub: 'Gamefeel RE against Terminal-Bench 4.1', body: quadMini(visibleOnly(balancePoints(), hidden), QUAD_AXES.balanceLog) };
+  tiles.aeci = { go: 'aeci', title: 'Blind Hard on the AECI scale', sub: 'Estimated difficulty against Anthropic’s chart', body: aeciMiniLadder() };
+  tiles['aeci/method'] = { go: 'aeci/method', title: 'How the difficulty was estimated', sub: '25 models, a logistic fit, 4,000 simulations', body: aeciMiniCurve() };
   return tiles;
 }
 const cardHTML = (t) => `<button type="button" class="tile" data-open="${t.go}"><span class="th"><b>${esc(t.title)}</b><span class="arrow">↗</span></span><small>${esc(t.sub)}</small><div class="tb">${t.body}</div></button>`;
@@ -1999,8 +2003,8 @@ function galleryHTML(hidden) {
 }
 function galleryStrip(hidden) {   // the Overview's More views: the same cards, without the group headings
   const tiles = galleryCards(hidden);
-  // the Overview keeps its twelve chart cards (three full rows); the Ledger is one click away on the More views page
-  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k] && k !== 'ledger').map((k) => cardHTML(tiles[k])).join('')}</div>`;
+  // the Overview keeps its twelve chart cards (three full rows); the Ledger and the two AECI infographics are one click away on the More views page
+  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k] && k !== 'ledger' && !k.startsWith('aeci')).map((k) => cardHTML(tiles[k])).join('')}</div>`;
 }
 
 /* ---------- method / how it works page ---------- */
@@ -2015,11 +2019,50 @@ function methodHTML() {
   </div>`;
 }
 
+/* ---------- Blind Hard on the AECI scale (user, 2026-12-11) ----------
+   Two infographics: where GameFeel V1.5.3 RE Blind Hard would sit on Anthropic's AECI difficulty scale, and how that was
+   estimated. They are images (assets/aeci-*.webp, drawn at 1600px, saved at 2x); the numbers are an outside estimate,
+   not an Anthropic or Epoch value. The gallery cards below are small static drawings of the same results. */
+const AECI_POST = 'https://kodasdream.github.io/personal/newsletter/re-blind-hard-on-the-aeci-scale/';
+function aeciHTML() {
+  return `<div class="method-wrap aeci-wrap">
+    <section class="method-sec" id="aeci-estimate">
+      <a href="assets/aeci-blind-hard.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-blind-hard.webp" width="1600" height="1595" alt="GameFeel V1.5.3 RE Blind Hard on Anthropic’s AECI difficulty scale: an estimated 199.75 (50% range 192 to 214, 90% range 185 to 250), above every benchmark on Anthropic’s chart. The hardest plotted are an unnamed long-context benchmark at 199, an unnamed life-sciences benchmark at 198 and an unnamed AI-research benchmark at 190. A 120-IQ human familiar with video games scores about 2% on Blind Hard; the best single model 11.1%." /></a>
+    </section>
+    <section class="method-sec" id="aeci-method">
+      <a href="assets/aeci-method.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-method.webp" width="1600" height="2562" alt="How the difficulty was estimated: Epoch’s logistic item-response model, score = sigma(alpha times (C minus D)); RE Blind Hard scores for 25 models with a known ECI; 4,000 simulated fits, each with a slope drawn from Epoch’s frontier benchmarks; and a shift of +1.5 to +11 onto Anthropic’s AECI scale. Median 197.6 AECI, headline 199.75." /></a>
+    </section>
+    <p class="aeci-note">An estimate from current results, not an Anthropic or Epoch value. ECI data: Epoch AI, CC BY 4.0. The write-up is in the <a href="${AECI_POST}">newsletter</a>.</p>
+  </div>`;
+}
+// gallery card: the hardest benchmarks on Anthropic's chart, each a mark on one AECI scale (175 to 225); Blind Hard shows its 50% range
+function aeciMiniLadder() {
+  const lo = 175, hi = 225, at = (v) => (((v - lo) / (hi - lo)) * 100).toFixed(1);
+  const mark = (v, c) => `<i style="left:calc(${at(v)}% - 2px);width:4px;background:${c}"></i>`;
+  const row = (name, v, val, hl) => `<li><span class="mn"><b${hl ? ' style="color:var(--azure)"' : ''}>${name}</b></span><span class="db">` +
+    (hl ? `<i style="left:${at(192)}%;width:${(at(214) - at(192)).toFixed(1)}%;background:var(--azure);opacity:.3"></i>${mark(v, 'var(--azure)')}` : mark(v, 'var(--ink-faint)')) + `</span><em>${val}</em></li>`;
+  return `<ol class="mini">${row('RE Blind Hard', 199.75, '≈199.75', true)}${row('Long context (unnamed)', 199, '199')}${row('Life sciences (unnamed)', 198, '198')}` +
+    `${row('AI research (unnamed)', 190, '190')}${row('Remote Labor Index', 183, '183')}</ol><p class="tnote">AECI · the blue bar is the estimate’s 50% range</p>`;
+}
+// gallery card: the logistic curve at the median slope, with the 25 measured models (Epoch ECI, RE Blind Hard %) in its bottom corner
+const AECI_PTS = [[172.9,7.13],[171.6,6.32],[171.4,2.8],[168.9,4.66],[168.3,0.67],[168.3,3.41],[168.1,0.54],[167.1,1.3],[166.3,2.42],[166.3,6.74],[166.2,1.85],[161.9,1.46],[161.7,0],[161.6,0.45],[160.9,0],[160.1,1.43],[159.8,0.09],[159.4,1.79],[159.2,0.94],[158.2,0.54],[158.1,0],[156.4,0.01],[152.6,0.09],[151.7,0.3],[150.8,0]];
+function aeciMiniCurve() {
+  const X = (c) => 10 + ((c - 145) / 90) * 220, Y = (p) => 80 - (p / 100) * 72, D = 191.7, a = 0.148;
+  let path = '';
+  for (let c = 145; c <= 235; c += 1.5) path += `${path ? 'L' : 'M'}${X(c).toFixed(1)} ${Y(100 / (1 + Math.exp(-a * (c - D)))).toFixed(1)}`;
+  return `<svg class="msc" viewBox="0 0 240 92" role="img" aria-label="A logistic curve rising from 0 to 100%, crossing 50% at the benchmark’s difficulty; all 25 measured models sit near 0% in the bottom-left corner">` +
+    `<path d="M10 80H230" stroke="var(--track)" stroke-width="1.5"/><path d="M10 ${Y(50)}H230M${X(D).toFixed(1)} ${Y(50)}V80" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3"/>` +
+    `<path d="${path}" fill="none" stroke="var(--azure)" stroke-width="2" stroke-linecap="round"/>` +
+    AECI_PTS.map(([c, p]) => `<circle cx="${X(c).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="2.6" fill="var(--azure)" fill-opacity=".55"/>`).join('') +
+    `<text x="230" y="${Y(50) + 12}" text-anchor="end" font-size="9" font-weight="700" fill="var(--ink-soft)">50% score = difficulty</text></svg>` +
+    '<p class="tnote">All 25 models score 7% or less, so the fit extrapolates</p>';
+}
+
 /* ---------- app state ---------- */
 const TABS_KEYS = TABS.map((t) => t[0]);
 const TOP3 = () => DATA.filter((d) => d.complete).sort((a, b) => b.avg - a.avg).slice(0, 3).map((d) => d.id);
 const state = {
-  tab: 'overview', scope: 'overall', mode: 'score', metric: 'tps', reView: 'combined', reLook: 'classic', methodSec: '',
+  tab: 'overview', scope: 'overall', mode: 'score', metric: 'tps', reView: 'combined', reLook: 'classic', methodSec: '', aeciSec: '',
   sort: { key: 'avg', dir: -1 }, hidden: new Set(), prof: new Set(), spot: null, labFilter: 'all',
   openOnly: false, hideUnrel: false, q: '', reLog: true,
   gsort: { key: 'avg', dir: -1 }, hsort: { key: 'gain', dir: -1 }, rsort: { key: 'gap', dir: -1 }, rmode: 'pts', asort: { key: 'gap', dir: -1 }, emetric: 'avg', gmetric: 'avg',
@@ -2063,6 +2106,7 @@ function buildCurrent() {
     case 'speed': return speedFig(state.metric, hidden);
     case 'ledger': return ledgerFig(state.sort, hidden);
     case 'method': return { html: methodHTML() };
+    case 'aeci': return { html: aeciHTML() };
     case 'custom': return { html: customHTML(hidden) };
     default: return overviewFig(hidden);
   }
@@ -2111,7 +2155,7 @@ function controlsHTML() {
       return '<span class="slim-cap">More views</span>';
     case 'custom':
       return '<span class="slim-cap"><span class="desk-only">Custom benchmark · your own weights</span><span class="mob-only">Custom</span></span>';
-    case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance':
+    case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance': case 'aeci':
       return `<button type="button" class="crumb-btn" data-goto="views" title="Back to every extra chart"><span class="crumb-k">← More views</span><span class="crumb-sep">·</span><span>${esc(EXTRA.find((e) => e[0] === state.tab)[1])}</span></button>` +
         (state.tab === 'balance' ? `<div class="modes" role="group" aria-label="RE scale"><span class="seg-cap">RE scale</span>${[['1', 'Log'], ['0', 'Linear']].map(([v, l]) => `<button type="button" data-relog="${v}" class="${String(+state.reLog) === v ? 'on' : ''}" aria-pressed="${String(+state.reLog) === v}">${l}</button>`).join('')}</div>` : '');
     case 'models': case 'model': case 'compare': case 'embed':
@@ -2177,6 +2221,8 @@ function render() {
   const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom' || state.tab === 'models' || state.tab === 'profiles' || PAGE_KEYS.includes(state.tab);
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
+    : state.tab === 'aeci'   // two images: the model filters do not apply, so the side holds the jump between them
+    ? `<div class="modes" role="group" aria-label="Jump to section">${[['estimate', 'Estimate'], ['method', 'Method']].map(([k, l]) => { const on = (state.aeciSec || 'estimate') === k; return `<button type="button" data-asec="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>`
     : PAGE_KEYS.includes(state.tab) ? '' : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>` +
       `<button type="button" class="oswitch" role="switch" aria-checked="${state.hideUnrel}" data-hide-unrel="${state.hideUnrel ? '0' : '1'}" title="Hide results of unreleased models: test builds and stealth models, drawn striped"><span>Hide unreleased</span><span class="knob" aria-hidden="true"></span></button>`;
   $('#controls').className = `controls tb${isProf ? ' is-profiles' : ''}${isSlim ? ' is-slim' : ''}`;
@@ -2208,6 +2254,10 @@ function render() {
     const target = $(`#method-${state.methodSec}`);
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
     else $('#stage').scrollTop = 0;
+  } else if (state.tab === 'aeci' && state.aeciSec) {
+    const target = $(`#aeci-${state.aeciSec}`);
+    if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+    else $('#stage').scrollTop = 0;
   } else {
     $('#stage').scrollTop = 0;
   }
@@ -2234,7 +2284,7 @@ addEventListener('resize', () => { clearTimeout(fillT); fillT = setTimeout(fillT
    #general). Hashes are read case-insensitively, these aliases are understood, and anything else opens Overview. */
 const HASH_ALIAS = { '': 'overview', home: 'overview', start: 'overview', more: 'views', 'more-views': 'views', gallery: 'views',
   leaderboard: 'explorer', scores: 'explorer', charts: 'explorer', weights: 'custom', 'custom-weights': 'custom', methods: 'method', 'how-it-works': 'method',
-  heatmap: 'glance', 'blind-vs-assisted': 'rehelp', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix',
+  heatmap: 'glance', 'blind-vs-assisted': 'rehelp', 'blind-hard-aeci': 'aeci', difficulty: 'aeci', eci: 'aeci', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix',
   browse: 'models', 'all-models': 'models', 'head-to-head': 'compare', h2h: 'compare', versus: 'compare', vs: 'compare', widget: 'embed', embeds: 'embed', 'embed-top-5': 'embed' };
 function normHash(raw) {
   let parts = decodeURIComponent(raw).trim().toLowerCase().replace(/\s+/g, '-').split('/');
@@ -2261,6 +2311,7 @@ function readHash() {
   if (tab === 'speed' && (a === 'min' || a === 'tps')) state.metric = a;
   if (tab === 'balance') state.reLog = a !== 'linear';
   if (tab === 'method') state.methodSec = (a === 're' || a === 'visuals') ? a : '';
+  if (tab === 'aeci') state.aeciSec = a === 'method' ? 'method' : '';                    // aeci[/method]
   if (tab === 'custom') {   // custom/<weights in score order>/<fill gaps 0|1>/<max price>
     const ks = activeScoreKeys(), ws = String(a || '').split(',').map(Number);
     if (ws.length === ks.length && ws.every((v) => Number.isFinite(v) && v >= 0 && v <= CB_MAX)) state.cw = Object.fromEntries(ks.map((k, i) => [k, ws[i]]));
@@ -2286,6 +2337,7 @@ function writeHash() {
   if (state.tab === 'profiles' && window.profHash) { const p = profHash(); if (p) h += `/${p}`; }
   if (state.tab === 'balance' && !state.reLog) h += '/linear';
   if (state.tab === 'method' && state.methodSec) h += `/${state.methodSec}`;
+  if (state.tab === 'aeci' && state.aeciSec) h += `/${state.aeciSec}`;
   if (state.tab === 'custom') {
     const w = cbWeights(), def = cbSame(w, cbOfficial());
     if (!def || state.cgap || state.cmax) h += `/${Object.values(w).map(cbWeightText).join(',')}/${state.cgap ? 1 : 0}${state.cmax ? `/${state.cmax}` : ''}`;
@@ -2399,6 +2451,7 @@ $('#controls').addEventListener('click', (e) => {
   const ds = b.dataset;
   if (ds.openMenu) { e.stopPropagation(); setMenu(!CS.open); return; }
   if (ds.msec) { state.methodSec = ds.msec; render(); return; }
+  if (ds.asec) { state.aeciSec = ds.asec === 'method' ? 'method' : ''; render(); return; }
   if (ds.goto) { state.tab = ds.goto; render(); return; }
   if (ds.relog) { state.reLog = ds.relog === '1'; render(); return; }
   if (ds.scope) state.scope = ds.scope;

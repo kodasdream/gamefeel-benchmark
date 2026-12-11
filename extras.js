@@ -184,6 +184,7 @@ const CS_ICON = {
   models: icoSvg('<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>'),
   compare: icoSvg('<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>'),
   ledger: icoSvg('<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18"/>'),
+  aeci: icoSvg('<path d="M3 18h18"/><path d="M6 18v-3M10 18v-3M14 18v-3M18 18v-3"/><path d="M5 8h13"/><path d="m15 5 3 3-3 3"/>'),
   speed: icoSvg('<path class="nd g" d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'),
   method: icoSvg('<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>'),
   embed: icoSvg('<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>'),
@@ -193,10 +194,11 @@ const CS_VIEWS = [
   { id: 'explorer', g: 'Explore', t: 'Explorer', d: 'Scores, price and size by category', k: '2', kw: 'chart price size category scores columns' },
   { id: 'profiles', g: 'Explore', t: 'Profiles', d: 'Seven scores as one shape per model', k: '3', kw: 'radar shape spider' },
   { id: 'custom', g: 'Explore', t: 'Custom', d: 'Your own weights for each score', k: '7', kw: 'weights budget your own' },
-  { id: 'views', g: 'Explore', t: 'More views', d: 'Extra charts and the full ledger', k: '8', kw: 'gallery charts heatmap effort progress quadrant ledger table' },
+  { id: 'views', g: 'Explore', t: 'More views', d: 'Extra charts and the full ledger', k: '8', kw: 'gallery charts heatmap effort progress quadrant ledger table aeci difficulty' },
   { id: 'models', g: 'Models', t: 'Models', d: 'Every model, one page each', k: '9', kw: 'browse all list pages cards' },
   { id: 'compare', g: 'Models', t: 'Head to head', d: 'Two models, side by side', k: '0', kw: 'compare versus vs two matchup' },
   { id: 'ledger', g: 'More views', t: 'Ledger', d: 'Every column for every entry', k: '5', kw: 'table data csv sort' },   // lives in More views now: no row of its own, but a search finds it
+  { id: 'aeci', g: 'More views', t: 'Blind Hard on the AECI scale', d: 'Its estimated difficulty on Anthropic’s chart', k: '', kw: 'aeci eci epoch anthropic difficulty hardest estimate irt method infographic' },   // in More views too; a search finds it
   { id: 'speed', g: 'Reference', t: 'Speed', d: 'Tokens per second, minutes per task', k: '4', kw: 'tokens latency fast slow time' },
   { id: 'method', g: 'Reference', t: 'Method', d: 'How RE and Visuals are scored', k: '6', kw: 'how scored re visuals reverse eval' },
   { id: 'embed', g: 'Share', t: 'Embed top 5', d: 'A top-5 widget for your own page', k: '', kw: 'widget iframe share website snippet' },   // lives as the corner button of the sheet, but a search for it still finds it
@@ -286,6 +288,9 @@ function csThumb(id) {
     case 'models': return svg(R.slice(0, 8).map((r, i) => { const x = 12 + (i % 4) * 57, y = 12 + Math.floor(i / 4) * 64; return `<rect x="${x}" y="${y}" width="51" height="56" rx="8" fill="var(--card)" stroke="var(--line)"/><circle cx="${x + 12}" cy="${y + 13}" r="6" ${f(r)}/><rect x="${x + 22}" y="${y + 11}" width="21" height="4" rx="2" fill="var(--track)"/><rect x="${x + 8}" y="${y + 26}" width="${(r.avg / mx) * 34}" height="6" rx="3" ${f(r)}/>` + [0, 1, 2, 3, 4, 5, 6].map((j) => `<rect x="${x + 8 + j * 5.2}" y="${y + 50 - Math.max(3, sh(r, ks[j] || ks[0]) * 12)}" width="3.6" height="${Math.max(3, sh(r, ks[j] || ks[0]) * 12)}" rx="1" ${f(r)} opacity=".85"/>`).join(''); }).join(''));
     case 'compare': { const a = R[0], b = R[1] || R[0]; return svg(ks.concat('overall').map((k, i) => { const wa = clamp(sh(a, k), .04, 1) * 100, wb = clamp(sh(b, k), .04, 1) * 100; return `<rect x="${118 - wa}" y="${14 + i * 15}" width="${wa}" height="10" rx="3" ${f(a)}/><rect x="122" y="${14 + i * 15}" width="${wb}" height="10" rx="3" ${f(b)} opacity=".75"/>`; }).join('') + '<line x1="120" y1="8" x2="120" y2="134" stroke="var(--line)"/>'); }
     case 'embed': return svg('<rect x="40" y="10" width="160" height="120" rx="10" fill="var(--card)" stroke="var(--line)"/><rect x="50" y="20" width="70" height="6" rx="3" fill="var(--ink)"/>' + R.slice(0, 5).map((r, i) => `<circle cx="56" cy="${44 + i * 16}" r="4.5" ${f(r)}/><rect x="66" y="${41 + i * 16}" width="${(r.avg / mx) * 106}" height="6" rx="3" ${f(r)} opacity=".9"/><rect x="176" y="${41 + i * 16}" width="14" height="6" rx="3" fill="var(--ink-faint)" opacity=".5"/>`).join(''));
+    case 'aeci': { const X = (v) => 20 + ((v - 175) / 50) * 200; return svg([['', 199.75], ['', 199], ['', 198], ['', 190], ['', 183]].map(([, v], i) => { const y = 22 + i * 24;
+      return `<rect x="20" y="${y}" width="200" height="8" rx="4" fill="var(--track)"/>` + (i === 0 ? `<rect x="${X(192)}" y="${y}" width="${X(214) - X(192)}" height="8" rx="4" fill="var(--azure)" opacity=".3"/>` : '') +
+        `<rect x="${X(v) - 2}" y="${y - 3}" width="4" height="14" rx="2" fill="${i === 0 ? 'var(--azure)' : 'var(--ink-faint)'}"/>`; }).join('')); }
     default: return svg('');
   }
 }
