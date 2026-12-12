@@ -37,7 +37,7 @@ Qwen-3.8-27B,XHigh,alibaba,Alibaba Qwen,0.06,sub,256K,,,70,,,,,,,,,,0.0691151,,y
 Gemini-4-Carbon,Low,google,Google DeepMind,2.04,api,1M,,,,,,,,,,,,,10.493,,no,,,,54,,2026-10-28,,,v1.5.1,11.24,2.81,17.11,53.2,2026-11-12,
 Gemini-4-Carbon,Medium,google,Google DeepMind,2.13,api,1M,,,,,,,,,,,,26.86,17.8808,,no,,,,58,,2026-10-28,,,v1.5.1,30.25,,,53.94,2026-11-12,
 Nex N2.6,Max,nex,Nex,0.06,api,256K,,,,,,,,,,,,,1.20453,,yes,321,FP8,,,,2026-11-10,,,v1.5.1,1.61,0.14,,,2026-11-12,
-Fable-5.2,High,anthropic,Anthropic,3.16,sub,1M,,,90,69,67,51,42,64,30,13.54,,38.03,18.0831,46.68,no,,,,62,49.76,2026-11-09,3.68,,,,,40.79,88.08,2026-11-12,
+Fable-5.2,High,anthropic,Anthropic,3.16,sub,1M,,,90,69,67,51,42,64,30,13.54,,38.03,18.0827,46.68,no,,,,62,49.76,2026-11-09,3.68,,,,,40.79,88.08,2026-11-12,
 Sonus2,Max,sonus,SonusLab,,,,,,,,,,,,,,,,6.7028,,,,,,,,,,,v1.5.1,8.19,1.65,,,2026-11-24,
 Ernie-5.5 Flash Preview,Max,baidu,Baidu,0.3,api,,,,560,64,55,45,36,56,44,,,7.01,3.04336,40.61,yes,560,"BF16, 280B params (computed)",,,43.3,2026-11-11,,,v1.5.1,4.91,1.18,0.61,6.6,2026-11-13,
 Raon-1-Mini Preview,Max,raon,Raon AI,,,,,,,,,,,,,,,,0,,yes,57.6,"BF16, 28.8B params (computed)",,,,2026-10-21,,,v1.5.1,0,0,0,0,2026-11-21,
@@ -47,18 +47,18 @@ Nemotron-3-Ultra 550B,,nvidia,NVIDIA,,,,,,,,,,,,,,,,0.618376,,yes,1100,"BF16, 55
 Beam 1.0,,beam,Beam,,,,,,,,,,,,,,,,0.528051,,yes,1003,"BF16, 501B params (computed)",,18,,2026-10-16,,,v1.5.1,0.76,0,,,2026-11-12,
 Bonsai-2-27B,XHigh,bonsai,Bonsai,,,,,,,,,,,,,,,,0.118199,,yes,5.9,ternary,,,,2026-09-17,,,v1.5.1,0.02,0.17,,,2026-11-21,
 Gemini-4-Hydrogen,High,google,Google DeepMind,0.94,api,1M,24,1,440,63,58,53,50,65,32,,,33.53,11.8241,45.16,no,,,,53,,,,,v1.5.1,7.55,1.4,14.37,56.63,2026-11-13,
-Opus-5.5,Max,anthropic,Anthropic,6.93,sub,1M,90,0,67,65,66,50,41,63,26,,18.94,25.49,12.8334,44.03,no,,,,58,46.94,2026-09-22,,3.76,,13.42,,,,2026-11-14,
+Opus-5.5,Max,anthropic,Anthropic,6.93,sub,1M,90,0,67,65,66,50,41,63,26,,18.94,25.49,12.8335,44.03,no,,,,58,46.94,2026-09-22,,3.76,,13.42,,,,2026-11-14,
 Qwen-4-Max,XHigh,alibaba,Alibaba Qwen,0.47,sub,1M,,,70,,,,,,,1.97,5.56,16.58,4.76538,,no,,,,,,,0.09,2.08,,,,,,2026-11-16,
 Hy4-Flash,High,tencent,Tencent Hunyuan,0.01,api,1M,,,,,,,,,,,,7.57,3.38977,,yes,440.5,"BF16, 220B params (Hugging Face)",,,,,,,v1.5.1,5.48,1.79,0.88,7.23,2026-11-16,
-gpt-6.2-astra,Max,openai,OpenAI,,sub,1M,,,,,,,,,,9.09,25.25,,14.5757,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.58,8.67,,,,,,2026-11-18,
-gpt-6.2-astra,High,openai,OpenAI,2.04,sub,1M,,,,,,,,,,8.39,26.6,,14.8038,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.8,9.63,,,,,,2026-11-18,
+gpt-6.2-astra,Max,openai,OpenAI,,sub,1M,,,,,,,,,,9.09,25.25,,14.5755,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.58,8.67,,,,,,2026-11-18,
+gpt-6.2-astra,High,openai,OpenAI,2.04,sub,1M,,,,,,,,,,8.39,26.6,,14.8036,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.8,9.63,,,,,,2026-11-18,
 Gemini-4-Neon,XHigh,google,Google DeepMind,1.33,sub,1M,37,1,400,63,74,48,42,55,39,9.94,37.63,42.3,20.3515,46.87,,,,,,,,2.38,12.62,,,,,,2026-11-20,
 Gemini-4-Hydrogen,XHigh,google,Google DeepMind,1.01,sub,1M,,,,,,,,,,10.63,14.42,36.4,13.6662,,,,,,,,,2.42,3.61,,,,,,2026-11-20,
 Gemini-4-Neon,Medium,google,Google DeepMind,0.54,sub,1M,32,1,400,56,61,48,42,51,32,22.92,39.21,40.24,25.9592,43.86,,,,,,,,6.32,12.12,,,,,,2026-11-20,
 Inkling-2-Small,Max,thinkingmachines,Thinking Machines,,api,1M,,,,,,,,,,0.74,1.08,10.28,2.20538,,yes,393.5,"4-bit experts, 594B params (Hugging Face)",,,,,0.54,0.09,,,,,,2026-11-21,
 Gemini-4-Hydrogen,Medium,google,Google DeepMind,0.27,api,1M,,,,,,,,,,7.5,12.54,28.99,10.6446,,,,,,,,,1.37,2.54,,,,,,2026-11-23,
 gpt-6.2-sol,Medium,openai,OpenAI,0.93,api,272K,,,,,,,,,,4.06,12.39,25.71,8.70231,,,,,,,,,0.54,3.16,,,,,,2026-11-23,
-gpt-6.2-sol,High,openai,OpenAI,,api,272K,,,,,,,,,,3.43,,,3.75115,,,,,,,,,0.39,,,,,,,2026-11-23,
+gpt-6.2-sol,High,openai,OpenAI,,api,272K,,,,,,,,,,3.43,,,3.75106,,,,,,,,,0.39,,,,,,,2026-11-23,
 Tidepool Alpha,Max,opencode,OpenCode,0,free,1M,,,,,,,,,,0,,,0,,,,,,,,,0,,,,,,,2026-11-23,yes
 Haiku-5.5,Low,anthropic,Anthropic,0.02,sub,1M,,,,,,,,,,2.53,4.07,2.38,2.39462,,,,,,,,,0.31,0.89,,,,,,2026-11-23,
 Haiku-5.5,Medium,anthropic,Anthropic,0.04,sub,1M,,,,,,,,,,3.4,2.75,3.07,2.55923,,,,,,,,,0.81,0.26,,,,,,2026-11-23,
@@ -66,25 +66,27 @@ Haiku-5.5,High,anthropic,Anthropic,0.09,sub,1M,,,,,,,,,,6.07,6.14,6.46,5.05154,,
 Haiku-5.5,XHigh,anthropic,Anthropic,0.15,sub,1M,,,,,,,,,,6.39,8.32,7.03,5.87769,,,,,,,,,1.43,2.58,,,,,,2026-10-17,
 gpt-6-luna,Medium,openai,OpenAI,0.03,sub,272K,,,,,,,,,,0.48,0,11.52,1.95846,,,,,,,,,0.01,0,,,,,,2026-11-24,
 gpt-6-luna,High,openai,OpenAI,,sub,272K,,,,,,,,,,0.1,0.97,10.79,1.92923,,,,,,,,,0,0.09,,,,,,2026-11-24,
-GLM-5.4,Low,zhipu,Zhipu AI,1.04,sub,1M,,,,,,,,,,5.78,,,6.09191,,,,,,,,,0.45,,,,,,,2026-11-24,
-GLM-5.4,High,zhipu,Zhipu AI,1.33,sub,1M,,,,,,,,,,,10.65,,7.27762,,,,,Partial RE run,,,,,2.84,,,,,,2026-11-24,
+GLM-5.4,Low,zhipu,Zhipu AI,1.04,sub,1M,,,,,,,,,,5.78,,,6.0918,,,,,,,,,0.45,,,,,,,2026-11-24,
+GLM-5.4,High,zhipu,Zhipu AI,1.33,sub,1M,,,,,,,,,,,10.65,,7.27768,,,,,Partial RE run,,,,,2.84,,,,,,2026-11-24,
 Stepfun Step 5,Max,stepfun,StepFun,,free,1M,46,1,,64,64,29,31,58,30,8.49,13,4.45,7.45308,38.29,,,,,,,,1.46,3.62,,,,,,2026-11-30,
 gpt-5.6-terra,Medium,openai,OpenAI,,sub,272K,,,,,,,,,,,,25.25,,,,,,,,,,,,,,,,,2026-11-24,
-gpt-6-astra-pro,High,openai,OpenAI,7.73,api,272K,,,,,,,,,,18.25,,,22.5646,,,,,"GPT-6 Astra Pro is a hidden agent swarm with no transparency into how it ran, so it is not comparable with single models",,,,4.43,,,,,,,2026-11-26,
+gpt-6-astra-pro,High,openai,OpenAI,7.73,api,272K,,,,,,,,,,18.25,,,22.5635,,,,,"GPT-6 Astra Pro is a hidden agent swarm with no transparency into how it ran, so it is not comparable with single models",,,,4.43,,,,,,,2026-11-26,
 Inkling-2-Mini,Max,thinkingmachines,Thinking Machines,0.01,api,1M,,,,,,,,,,0.74,0.09,0.48,0.430769,,yes,20.2,"4-bit experts, 26.4B params (Hugging Face)",,,,,0.3,0.07,,,,,,2026-11-26,
-Sonnet-next (62b),Max,anthropic,Anthropic,0.22,api,4M,,,,,,,,,,,11.57,,7.86055,,,,,,,,,,2.98,,,,,,2026-12-02,yes
-Sonnet-next (62b),XHigh,anthropic,Anthropic,,api,4M,,,,,,,,,,7.53,,,9.17982,,,,,,,,,1.71,,,,,,,2026-12-02,yes
+Sonnet-next (62b),Max,anthropic,Anthropic,0.22,api,4M,,,,,,,,,,,11.57,,7.86061,,,,,,,,,,2.98,,,,,,2026-12-02,yes
+Sonnet-next (62b),XHigh,anthropic,Anthropic,,api,4M,,,,,,,,,,7.53,,,9.17939,,,,,,,,,1.71,,,,,,,2026-12-02,yes
 Opus-Next (d38),XHigh,anthropic,Anthropic,2.86,sub,4M,,,,73,70,51,51,56,29,28.86,38.04,23.62,26.5338,49.31,,,,,,,,11.14,17,,,,,,2026-12-02,yes
 SubQ Savant,Max,subquadratic,Subquadratic,0.34,api,4M,,,,,,,,,,0.5,2.91,17.05,3.56385,,,,,,,,,0.15,0.7,,,,,,2026-12-03,
-Sonnet-next (c34),XHigh,anthropic,Anthropic,,api,,,,,,,,,,,9.24,13.81,,10.6423,,,,,,,,,2.32,4.21,,,,,,2026-12-03,yes
-MiniMax-M4,Max,minimax,MiniMax,0.91,api,1M,,,303,66,62,27,29,60,37,1.73,,,1.99522,37.87,,,,,,,,0.29,,,,,,,2026-12-07,
-Hy4,High,tencent,Tencent Hunyuan,0.55,api,1M,,,,,,,,,,3.96,6.56,,4.62463,,yes,1548.9,"BF16, 774B params (Hugging Face)",,,,,0.78,1.59,,,,,,2026-12-05,
-Sonnet-next (e5e),Low,anthropic,Anthropic,0.07,api,,,,,,,,,,,2.54,7.05,,3.73376,,,,,,,,,0.25,1.43,,,,,,2026-12-05,yes
-Sonnet-next (e5e),Max,anthropic,Anthropic,,api,,,,,,,,,,,5.03,,,5.97464,,,,,,,,,1,,,,,,,2026-12-06,yes
+Sonnet-next (c34),XHigh,anthropic,Anthropic,,api,,,,,,,,,,,9.24,13.81,,10.6421,,,,,,,,,2.32,4.21,,,,,,2026-12-03,yes
+MiniMax-M4,Max,minimax,MiniMax,0.91,api,1M,,,303,66,62,27,29,60,37,1.73,,,1.99514,37.87,,,,,,,,0.29,,,,,,,2026-12-07,
+Hy4,High,tencent,Tencent Hunyuan,0.55,api,1M,,,,,,,,,,3.96,6.56,,4.62458,,yes,1548.9,"BF16, 774B params (Hugging Face)",,,,,0.78,1.59,,,,,,2026-12-05,
+Sonnet-next (e5e),Low,anthropic,Anthropic,0.07,api,,,,,,,,,,,2.54,7.05,,3.73374,,,,,,,,,0.25,1.43,,,,,,2026-12-05,yes
+Sonnet-next (e5e),Max,anthropic,Anthropic,,api,,,,,,,,,,,5.03,,,5.97439,,,,,,,,,1,,,,,,,2026-12-06,yes
 Muse Ember 1.1,High,meta,Meta AI,0.09,api,,,,,,,,,,,0.05,,,0.0483908,,,,,Partial RE run,,,2026-12-08,0,,,,,,,2026-12-06,
-Qwen4-35B-A3B,Max,alibaba,Alibaba Qwen,0.36,api,,,,,,,,,,,1.68,3.93,,2.27861,,yes,113.7,"BF16, 56.8B stored params (Hugging Face)",,,,,0.14,1.17,,,,,,2026-12-04,
+Qwen4-35B-A3B,Max,alibaba,Alibaba Qwen,0.36,api,,,,,,,,,,,1.68,3.93,,2.2786,,yes,113.7,"BF16, 56.8B stored params (Hugging Face)",,,,,0.14,1.17,,,,,,2026-12-04,
 Ergo-1.0,Max,amazon,Amazon,0.99,api,1M,,,,,,,,,,0.83,0.58,12.58,2.45846,,yes,626.1,"MXFP4, 1.1T params (Hugging Face)",,,,,0.31,0.29,,,,,,2026-12-05,
 Qwen-4-27B-Early? (qoDuck),XHigh,alibaba,Alibaba Qwen,0.16,api,,,,,,,,,,,,,,5.2353,,,,,,,,,,,v1.5.1,5.76,2.01,,,2026-11-12,yes
-Sonnet-next (ba51),XHigh,anthropic,Anthropic,0.24,api,,,,,,,,,,,9.93,,,12.0448,,,,,,,,,2.2,,,,,,,2026-12-10,yes
-gpt-6.3-astra,Low,openai,OpenAI,0.12,sub,1M,,,,,,,,,,6.39,19.73,,10.7484,,,,,,,,,1.47,6.67,,,,,,2026-12-11,
-gpt-6.3-astra,Medium,openai,OpenAI,0.33,sub,1M,,,,,,,,,,7.21,,,8.87012,,,,,,,,,1.71,,,,,,,2026-12-11,
+Sonnet-next (ba51),XHigh,anthropic,Anthropic,0.24,api,,,,,,,,,,,9.93,,,12.0442,,,,,,,,,2.2,,,,,,,2026-12-10,yes
+gpt-6.3-astra,Low,openai,OpenAI,0.12,sub,1M,,,,,,,,,,6.39,19.73,,10.7483,,,,,,,,,1.47,6.67,,,,,,2026-12-11,
+gpt-6.3-astra,Medium,openai,OpenAI,0.33,sub,1M,,,,69,70,,,63,41,7.21,,,8.86969,,,,,,,,,1.71,,,,,,,2026-12-12,
+gpt-6.3-astra,High,openai,OpenAI,0.64,sub,1M,,,,,,,,,,9.81,,,12.0166,,,,,,,,,2.28,,,,,,,2026-12-12,
+gpt-6.3-astra,Max,openai,OpenAI,1.65,sub,1M,,,,,,,,,,10.28,,,12.8918,,,,,,,,,2.66,,,,,,,2026-12-12,
