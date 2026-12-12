@@ -5,7 +5,7 @@
     {
       "id": "v1.5.3",
       "date": "2026-12-12",
-      "entries": 93,
+      "entries": 94,
       "complete": 36,
       "summary": "More human ratings in the RE answer key; every card priced.",
       "step_note": "50 more human ratings, every card priced.",
@@ -23,8 +23,8 @@
       "re_mode": "v152",
       "is_latest": true,
       "gci_fit": {
-        "a": 1.0641,
-        "b": 0.097,
+        "a": 1.0645,
+        "b": 0.091,
         "r2": 0.9998,
         "anchors": 33,
         "ref": "v1.5.2"
@@ -34,10 +34,10 @@
         "to": "v1.5.3",
         "anchors": 33,
         "mean_from": 36.01,
-        "mean_to": 36.0,
-        "delta_mean": -0.01,
+        "mean_to": 35.99,
+        "delta_mean": -0.02,
         "delta_median": -0.01,
-        "ratio": 0.9997,
+        "ratio": 0.9995,
         "r2": 0.9998
       }
     },

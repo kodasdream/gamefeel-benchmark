@@ -1995,7 +1995,7 @@ function galleryCards(hidden) {
   tiles.agentic = { go: 'agentic', title: 'Creativity vs Agentic Coding', sub: 'Gamefeel creativity against agentic coding benchmarks', body: quadMini(visibleOnly(agenticPoints(), hidden), QUAD_AXES.agentic) };
   tiles.balance = { go: 'balance', title: 'Game Balance Judgment vs Agentic Coding', sub: 'Gamefeel RE against Terminal-Bench 4.1', body: quadMini(visibleOnly(balancePoints(), hidden), QUAD_AXES.balanceLog) };
   tiles.aeci = { go: 'aeci', title: 'Blind Hard on the AECI scale', sub: 'Estimated difficulty against Anthropic’s chart', body: aeciMiniLadder() };
-  tiles['aeci/method'] = { go: 'aeci/method', title: 'How the difficulty was estimated', sub: '25 models, a logistic fit, 4,000 simulations', body: aeciMiniCurve() };
+  tiles['aeci/method'] = { go: 'aeci/method', title: 'How the difficulty was estimated', sub: '26 models, a logistic fit, 4,000 simulations', body: aeciMiniCurve() };
   return tiles;
 }
 const cardHTML = (t) => `<button type="button" class="tile" data-open="${t.go}"><span class="th"><b>${esc(t.title)}</b><span class="arrow">↗</span></span><small>${esc(t.sub)}</small><div class="tb">${t.body}</div></button>`;
@@ -2030,10 +2030,10 @@ const AECI_POST = 'https://kodasdream.github.io/personal/newsletter/re-blind-har
 function aeciHTML() {
   return `<div class="method-wrap aeci-wrap">
     <section class="method-sec" id="aeci-estimate">
-      <a href="assets/aeci-blind-hard.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-blind-hard.webp" width="1600" height="1595" alt="GameFeel V1.5.3 RE Blind Hard on Anthropic’s AECI difficulty scale: an estimated 199.75 (50% range 192 to 214, 90% range 185 to 250), above every benchmark on Anthropic’s chart. The hardest plotted are an unnamed long-context benchmark at 199, an unnamed life-sciences benchmark at 198 and an unnamed AI-research benchmark at 190. A 120-IQ human familiar with video games scores about 2% on Blind Hard; the best single model 11.1%." /></a>
+      <a href="assets/aeci-blind-hard.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-blind-hard.webp" width="1600" height="1595" alt="GameFeel V1.5.3 RE Blind Hard on Anthropic’s AECI difficulty scale: an estimated 199.75 (50% range 192 to 213, 90% range 185 to 249), above every benchmark on Anthropic’s chart. The hardest plotted are an unnamed long-context benchmark at 199, an unnamed life-sciences benchmark at 198 and an unnamed AI-research benchmark at 190. A 120-IQ human familiar with video games scores about 2% on Blind Hard; the best single model 11.1%." /></a>
     </section>
     <section class="method-sec" id="aeci-method">
-      <a href="assets/aeci-method.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-method.webp" width="1600" height="2297" alt="How the difficulty was estimated: Epoch’s logistic item-response model, score = sigma(alpha times (C minus D)); RE Blind Hard scores for 25 models with a known ECI; 4,000 simulated fits, each with a slope drawn from Epoch’s frontier benchmarks; and a shift of +1.5 to +11 onto Anthropic’s AECI scale. Median 197.6 AECI, headline 199.75." /></a>
+      <a href="assets/aeci-method.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-method.webp" width="1600" height="2301" alt="How the difficulty was estimated: Epoch’s logistic item-response model, score = sigma(alpha times (C minus D)); RE Blind Hard scores for 26 models with a known ECI; 4,000 simulated fits, each with a slope drawn from Epoch’s frontier benchmarks; and a shift of +1.5 to +11 onto Anthropic’s AECI scale. Median 198.2 AECI, headline 199.75." /></a>
     </section>
     <p class="aeci-note">An estimate from current results, not an Anthropic or Epoch value. ECI data: Epoch AI, CC BY 4.0. The write-up is in the <a href="${AECI_POST}">newsletter</a>.</p>
   </div>`;
@@ -2043,22 +2043,22 @@ function aeciMiniLadder() {
   const lo = 175, hi = 225, at = (v) => (((v - lo) / (hi - lo)) * 100).toFixed(1);
   const mark = (v, c) => `<i style="left:calc(${at(v)}% - 2px);width:4px;background:${c}"></i>`;
   const row = (name, v, val, hl) => `<li><span class="mn"><b${hl ? ' style="color:var(--azure)"' : ''}>${name}</b></span><span class="db">` +
-    (hl ? `<i style="left:${at(192)}%;width:${(at(214) - at(192)).toFixed(1)}%;background:var(--azure);opacity:.3"></i>${mark(v, 'var(--azure)')}` : mark(v, 'var(--ink-faint)')) + `</span><em>${val}</em></li>`;
+    (hl ? `<i style="left:${at(192)}%;width:${(at(213) - at(192)).toFixed(1)}%;background:var(--azure);opacity:.3"></i>${mark(v, 'var(--azure)')}` : mark(v, 'var(--ink-faint)')) + `</span><em>${val}</em></li>`;
   return `<ol class="mini">${row('RE Blind Hard', 199.75, '≈199.75', true)}${row('Long context (unnamed)', 199, '199')}${row('Life sciences (unnamed)', 198, '198')}` +
     `${row('AI research (unnamed)', 190, '190')}${row('Remote Labor Index', 183, '183')}</ol><p class="tnote">AECI · the blue bar is the estimate’s 50% range</p>`;
 }
-// gallery card: the logistic curve at the median slope, with the 25 measured models (Epoch ECI, RE Blind Hard %) in its bottom corner
-const AECI_PTS = [[172.9,7.13],[171.6,6.32],[171.4,2.8],[168.9,4.66],[168.3,0.67],[168.3,3.41],[168.1,0.54],[167.1,1.3],[166.3,2.42],[166.3,6.74],[166.2,1.85],[161.9,1.46],[161.7,0],[161.6,0.45],[160.9,0],[160.1,1.43],[159.8,0.09],[159.4,1.79],[159.2,0.94],[158.2,0.54],[158.1,0],[156.4,0.01],[152.6,0.09],[151.7,0.3],[150.8,0]];
+// gallery card: the logistic curve at the median slope, with the 26 measured models (Epoch ECI, RE Blind Hard %) in its bottom corner
+const AECI_PTS = [[172.9,7.13],[171.9,2.66],[171.6,6.32],[171.4,2.8],[168.9,4.66],[168.3,0.67],[168.3,3.41],[168.1,0.54],[167.1,1.3],[166.3,2.42],[166.3,6.74],[166.2,1.85],[161.9,1.46],[161.7,0],[161.6,0.45],[160.9,0],[160.1,1.43],[159.8,0.09],[159.4,1.79],[159.2,0.94],[158.2,0.54],[158.1,0],[156.4,0.01],[152.6,0.09],[151.7,0.3],[150.8,0]];
 function aeciMiniCurve() {
-  const X = (c) => 10 + ((c - 145) / 90) * 220, Y = (p) => 80 - (p / 100) * 72, D = 191.7, a = 0.148;
+  const X = (c) => 10 + ((c - 145) / 90) * 220, Y = (p) => 80 - (p / 100) * 72, D = 192, a = 0.148;
   let path = '';
   for (let c = 145; c <= 235; c += 1.5) path += `${path ? 'L' : 'M'}${X(c).toFixed(1)} ${Y(100 / (1 + Math.exp(-a * (c - D)))).toFixed(1)}`;
-  return `<svg class="msc" viewBox="0 0 240 92" role="img" aria-label="A logistic curve rising from 0 to 100%, crossing 50% at the benchmark’s difficulty; all 25 measured models sit near 0% in the bottom-left corner">` +
+  return `<svg class="msc" viewBox="0 0 240 92" role="img" aria-label="A logistic curve rising from 0 to 100%, crossing 50% at the benchmark’s difficulty; all 26 measured models sit near 0% in the bottom-left corner">` +
     `<path d="M10 80H230" stroke="var(--track)" stroke-width="1.5"/><path d="M10 ${Y(50)}H230M${X(D).toFixed(1)} ${Y(50)}V80" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3"/>` +
     `<path d="${path}" fill="none" stroke="var(--azure)" stroke-width="2" stroke-linecap="round"/>` +
     AECI_PTS.map(([c, p]) => `<circle cx="${X(c).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="2.6" fill="var(--azure)" fill-opacity=".55"/>`).join('') +
     `<text x="230" y="${Y(50) + 12}" text-anchor="end" font-size="9" font-weight="700" fill="var(--ink-soft)">50% score = difficulty</text></svg>` +
-    '<p class="tnote">All 25 models score 7% or less, so the fit extrapolates</p>';
+    '<p class="tnote">All 26 models score 7% or less, so the fit extrapolates</p>';
 }
 
 /* ---------- app state ---------- */
