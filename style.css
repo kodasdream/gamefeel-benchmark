@@ -1017,27 +1017,3 @@ html[data-theme="dark"] #stage svg [stroke="#e3e8f1"] { stroke: #3a3a3a; }
   .tabs .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .tabs button { padding: 0 11px; } .tabs kbd { display: none; }
 }
-
-/* ---------- How RE Blind Extra Hard is scored (More views) ---------- */
-.xh { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.xh > .card { margin: 0; } .xh > .card:nth-child(1), .xh > .card:nth-child(4) { grid-column: 1 / -1; }
-.xh .card .sub { max-width: 78ch; }
-.xh-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--azure); cursor: pointer; } .xh-link:hover { text-decoration: underline; }
-.xh-tag { display: inline-block; vertical-align: 3px; margin-left: 8px; padding: 3px 11px; border-radius: 999px; background: #b42318; color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
-.xh-list { list-style: none; margin: 4px 0 0; padding: 0; }
-.xh-row { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
-.xh-n { min-width: 0; } .xh-n small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-soft); font-weight: 600; } .xh-n .mico { display: inline-block; vertical-align: middle; margin-right: 8px; } .xh-n .mico svg { width: 24px; height: 24px; display: block; }
-.xh-b { display: grid; grid-template-columns: 84px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); padding: 2px 0; }
-.xh-b b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; } .xh-b.main { font-size: 14px; color: var(--ink); } .xh-b.main b { font-size: 17px; font-weight: 800; }
-.xh-t { display: block; height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; } .xh-b.main .xh-t { height: 16px; border-radius: 5px; } .xh-t i { display: block; height: 100%; border-radius: inherit; }
-.xh-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 20px; font-size: 26px; font-weight: 700; color: var(--ink); } .xh-f.mini { font-size: 15px; gap: 8px; margin: 16px 0 12px; }
-.xh-frac { display: inline-grid; text-align: center; } .xh-frac > span { padding: 5px 14px; } .xh-frac > span + span { border-top: 2px solid currentColor; } .mini .xh-frac > span { padding: 3px 8px; }
-.xh-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin: 0; } .xh-dl dt { font-weight: 800; color: var(--ink); } .xh-dl dd { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
-.xh-ex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .xh-ex > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--zebra); }
-.xh-ex small { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); } .xh-ex b { font-size: 26px; font-variant-numeric: tabular-nums; } .xh-ex em { font-style: normal; font-size: 12.5px; color: var(--ink-soft); }
-.xh-ex .on { background: var(--ink); } .xh-ex .on :is(small, b, em) { color: var(--card); }
-.xh-why { margin: 6px 0 0; padding-left: 20px; } .xh-why li { margin: 0 0 9px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); } .xh-why b { color: var(--ink); }
-@media (max-width: 760px) {
-  .xh { grid-template-columns: minmax(0, 1fr); gap: 12px; } .xh-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } .xh-dl { grid-template-columns: 1fr; }
-  .xh-f:not(.mini) { font-size: 19px; gap: 8px; } .xh-f:not(.mini) .xh-frac > span { padding: 4px 8px; } .xh-ex > div { padding: 10px; } .xh-ex b { font-size: 22px; }
-}

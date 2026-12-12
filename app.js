@@ -70,7 +70,6 @@ function parseRows(csv, labs) {
       re_blind_hard: num(r.re_blind_hard ?? ''), re_assisted_hard: num(r.re_assisted_hard ?? ''), reLegacy: r.re_legacy || '', reBlindOld: num(r.re_blind_legacy ?? ''), reAssistedOld: num(r.re_assisted_legacy ?? ''),
       reBlindHardOld: num(r.re_blind_hard_legacy ?? ''), reAssistedHardOld: num(r.re_assisted_hard_legacy ?? ''),
       addedAt: r.added_at || '', unreleased: r.unreleased === 'yes',
-      re_extra_hard: num(r.re_extra_hard ?? ''), xhRun1: num(r.re_extra_hard_run1 ?? ''), xhRun2: num(r.re_extra_hard_run2 ?? ''),
     };
   });
 }
@@ -179,15 +178,13 @@ function deriveFields() {
 // Overall only ranks models with all seven scores (six scores plus Gamefeel RE combined). Subcategories rank any model with that score.
 // The explorer's RE section can toggle between combined / blind / assisted / released / blind hard / assisted hard. RE_VIEW is set by render() for that
 // view only; renderExport() resets it to 'combined', so exports and every other tab always use the combined score.
-const RE_VIEWS = ['combined', 'blind', 'assisted', 'released', 'blind-hard', 'blind-hard-human', 'blind-extra-hard', 'assisted-hard', 'combined-hard'];
-const RE_FIELD = { combined: 're_combined', blind: 're_blind', assisted: 're_assisted', released: 're_released', 'blind-hard': 're_blind_hard', 'blind-hard-human': 're_blind_hard', 'blind-extra-hard': 're_extra_hard', 'assisted-hard': 're_assisted_hard', 'combined-hard': 're_combined_hard' };
-const RE_LABEL = { combined: 'Combined', blind: 'Blind', assisted: 'Assisted', released: 'Released', 'blind-hard': 'Blind hard', 'blind-hard-human': 'Blind hard · vs Human', 'blind-extra-hard': 'Blind extra hard', 'assisted-hard': 'Assisted hard', 'combined-hard': 'Combined hard' };
+const RE_VIEWS = ['combined', 'blind', 'assisted', 'released', 'blind-hard', 'blind-hard-human', 'assisted-hard', 'combined-hard'];
+const RE_FIELD = { combined: 're_combined', blind: 're_blind', assisted: 're_assisted', released: 're_released', 'blind-hard': 're_blind_hard', 'blind-hard-human': 're_blind_hard', 'assisted-hard': 're_assisted_hard', 'combined-hard': 're_combined_hard' };
+const RE_LABEL = { combined: 'Combined', blind: 'Blind', assisted: 'Assisted', released: 'Released', 'blind-hard': 'Blind hard', 'blind-hard-human': 'Blind hard · vs Human', 'assisted-hard': 'Assisted hard', 'combined-hard': 'Combined hard' };
 // Human reference baselines on Blind Hard (unreleased game, hand-rated cards, 1x):
 // regular Blind Hard shows only the ~2% inexperienced gamer line so the AI scale stays unstretched;
 // the dedicated Blind Hard · vs Human section scales to 60% to show both baselines together.
 const HUMAN_AVG_BLIND_HARD = { v: 2, label: '~2% · Avg 120 IQ human gamer (no experience)', color: '#64748b' };
-// RE Blind Extra Hard (user, 2026-12-12): two different 120 IQ gamers counted as one entry, worst of the two per card
-const HUMAN_PAIR_EXTRA_HARD = { v: 0.56, label: '~0.56% · 2x 120 IQ human gamers (worst of 2)', color: '#64748b' };
 const HUMAN_EXPERT_BLIND_HARD = { v: 60, label: '~60% · Human expert (100+ hrs experience)', color: '#0f766e' };
 // v1.5.2 RE combined (computed by the build): weighted mean of five parts; a missing part is estimated from the parts the model has
 const RE_PARTS = [['re_blind', 'blind', 5], ['re_blind_hard', 'blind hard', 2], ['re_assisted', 'assisted', 3], ['re_assisted_hard', 'assisted hard', 1], ['re_released', 'released', 2]];
@@ -279,8 +276,7 @@ const reFootnote = (rows) => {
 };
 const fmt2 = (v) => (v == null ? '—' : v.toFixed(2));
 const fmtScore = (v) => (v == null ? '—' : Number.isInteger(v) ? String(v) : v.toFixed(2));
-const fmt3 = (v) => (v == null ? '—' : v.toFixed(3));   // extra hard scores are too small for two decimals
-const fmtScope = (scope, v) => (scope === 're' && RE_VIEW === 'blind-extra-hard' ? fmt3(v) : scope === 'overall' || scope === 're' ? fmt2(v) : fmtScore(v));
+const fmtScope = (scope, v) => (scope === 'overall' || scope === 're' ? fmt2(v) : fmtScore(v));
 const scopeTitle = (s) => (s === 'overall' ? 'OVERALL' : SCOPE_LABEL[s].toUpperCase());
 const figTitle = (s) => (s === 're' ? (activeReMode() === 'single' || activeReMode() === 'none' ? 'GAMEFEEL · RE' : `GAMEFEEL · RE (${RE_LABEL[RE_VIEW].toUpperCase()})`) : scopeTitle(s));
 const RE_TIP = {
@@ -290,7 +286,6 @@ const RE_TIP = {
   released: 'Blind, on proposals for released commercial games',
   'blind-hard': 'Blind, scored only on the locked set of 400 hand-rated cards AI misjudges most (includes ~2% average human gamer baseline)',
   'blind-hard-human': 'Blind hard scaled to 60% to compare AI models against ~2% average 120 IQ human gamer (no experience) and ~60% human expert (100+ hrs)',
-  'blind-extra-hard': 'Unfairly hard on purpose: two blind runs, and for every card the run that missed by more is the one that counts',
   'assisted-hard': 'Assisted, scored only on the locked set of 400 hand-rated cards AI misjudges most',
   'combined-hard': '0.66 × blind hard + 0.34 × assisted hard (locked 400-card Hard set, 1x)',
 };
@@ -319,11 +314,6 @@ const RE_LINES = {
     'Gamefeel RE blind hard vs human baselines: the locked set of 400 hand-rated cards AI misjudges most (1x), scaled to 60% so the gap to a human expert is visible.',
     'Average 120 IQ human gamer (no gameplay experience in the unreleased game): ~2%. Human expert (100+ hours of gameplay experience): ~60%.',
   ],
-  'blind-extra-hard': [
-    'Unfairly hard on purpose. Worst of 2: the model rates every card in two separate runs, and for each card the run that missed by more counts.',
-    'Score = (separation × eAUC) ÷ max(1, 2 × MAE) × L2.5, on the 400 hand-rated cards AI misjudges most. Not part of RE combined or Overall.',
-    'Dashed reference line: ~0.56%, two different 120 IQ human gamers counted as one score.',
-  ],
   'assisted-hard': [
     'Gamefeel RE assisted hard: the assisted run, scored only on the locked set of 400 hand-rated cards AI misjudges most, at 1x.',
     '39 rated worked examples studied first. Overall uses RE combined, not this view.',
@@ -345,8 +335,6 @@ const reContextLine = () => {
     ? `Score = RE combined. ${RE_RULE} Overall uses this score at 1.5x weight.`
     : RE_VIEW === 'blind-hard-human'
       ? `Score = RE blind hard vs human baselines (~2% avg 120 IQ gamer, ~60% expert with 100+ hrs). ${RE_HARD} Overall uses RE combined, not this view.`
-    : RE_VIEW === 'blind-extra-hard'
-      ? 'Score = RE blind extra hard, unfairly hard on purpose: worst of 2 runs per card on the 400 Hard cards. Not part of RE combined or Overall.'
     : RE_VIEW.endsWith('-hard')
       ? `Score = RE ${RE_LABEL[RE_VIEW].toLowerCase()}. ${RE_HARD} Overall uses RE combined, not this view.`
     : RE_VIEW === 'blind'
@@ -565,13 +553,12 @@ function scoresFigInner(scope, hidden) {
   const lines = scope === 'overall'
     ? [`${activeReWeight() === 1.5 ? 'Weighted average' : 'Average'} of: ${subcategoryList()}`, `${topNote(rows.length, total)}${ovMin > 0 ? ` Y scale starts at ${ovMin}.` : ''}`]
     : scope === 're'
-      ? [...reLinesForVer(), `${topNote(rows.length, total)} ${RE_VIEW === 'blind-extra-hard' ? 'The scale fits the human line' : 'Scale 0 to the best score'}; price per task under each column.`]
+      ? [...reLinesForVer(), `${topNote(rows.length, total)} Scale 0 to the best score; price per task under each column.`]
       : [`${SCOPE_LABEL[scope]} score alone. The scale runs from 0 to the best score on this chart. Price per task is under each column.`, `Only models with a score in this subcategory. ${topNote(rows.length, total)}`];
   // best on the right: the columns run from the lowest score on the left to the best on the right
-  const xh = scope === 're' && RE_VIEW === 'blind-extra-hard';
-  const refLines = scope === 're' && RE_VIEW === 'blind-hard' ? [HUMAN_AVG_BLIND_HARD] : xh ? [HUMAN_PAIR_EXTRA_HARD] : [];
+  const refLines = scope === 're' && RE_VIEW === 'blind-hard' ? [HUMAN_AVG_BLIND_HARD] : [];
   const chart = columnChart(rows.slice().reverse().map((d) => { const v = scoreOf(d, scope); return { d, v, value: fmtScope(scope, v), tip: `score ${fmtScope(scope, v)} · ${priceText(d)}${scope === 're' && RE_VIEW === 'combined' && reParts(d) ? ` · ${reParts(d)}` : ''}` }; }),
-    { top: topFor(lines), ...fitAxis(rows.length ? Math.max(scoreOf(rows[0], scope), xh ? HUMAN_PAIR_EXTRA_HARD.v * 1.15 : 0) : 1, ovMin), unit: 'score', refLines, empty: scope === 're' && rm === 'none' ? 'Gamefeel · RE was introduced in v1.3.' : 'No model is shown for this view.' });
+    { top: topFor(lines), ...fitAxis(rows.length ? scoreOf(rows[0], scope) : 1, ovMin), unit: 'score', refLines, empty: scope === 're' && rm === 'none' ? 'Gamefeel · RE was introduced in v1.3.' : 'No model is shown for this view.' });
   const subset = rows.filter((d) => d.reNote);
   const foot = footNotes([
     ...(partial.length ? ['Partial runs without scores in all sections are excluded from Overall (they appear in the subcategories they have scores in).'] : []),
@@ -733,12 +720,12 @@ function reSingleFig(view) { return withLegacy(RE_FIELD[view], () => reSingleFig
 function reSingleFigInner(view) {
   const key = RE_FIELD[view];
   const rows = reRows(key);
-  const items = rows.map((d) => { const v = valOfPart(d, key); const ft = view === 'blind-extra-hard' ? fmt3 : fmt2; return { d, v, value: ft(v), tip: `${RE_LABEL[view].toLowerCase()} ${ft(v)} · ${priceText(d)}${view === 'combined' ? ` · ${reParts(d)}` : ''}` }; });
+  const items = rows.map((d) => { const v = valOfPart(d, key); return { d, v, value: fmt2(v), tip: `${RE_LABEL[view].toLowerCase()} ${fmt2(v)} · ${priceText(d)}${view === 'combined' ? ` · ${reParts(d)}` : ''}` }; });
   const lines0 = [...RE_LINES[view]];
-  const xh = view === 'blind-extra-hard', refLines = view === 'blind-hard' ? [HUMAN_AVG_BLIND_HARD] : xh ? [HUMAN_PAIR_EXTRA_HARD] : [];
-  const chart = columnChart(items, { top: topFor([...lines0, '']), ...fitAxis(rows.length ? Math.max(valOfPart(rows[rows.length - 1], key), xh ? HUMAN_PAIR_EXTRA_HARD.v * 1.15 : 0) : 1), unit: 'score', refLines, empty: `No model has a ${RE_LABEL[view].toLowerCase()} score yet.` });
+  const refLines = view === 'blind-hard' ? [HUMAN_AVG_BLIND_HARD] : [];
+  const chart = columnChart(items, { top: topFor([...lines0, '']), ...fitAxis(rows.length ? valOfPart(rows[rows.length - 1], key) : 1), unit: 'score', refLines, empty: `No model has a ${RE_LABEL[view].toLowerCase()} score yet.` });
   const lines = [...lines0,
-    `Best reasoning effort per model, all ${rows.length} models. ${xh ? 'Scale fits the human line' : 'Scale 0 to the best score'}; price per task under each column.`];
+    `Best reasoning effort per model, all ${rows.length} models. Scale 0 to the best score; price per task under each column.`];
   const subset = rows.filter((d) => d.reNote);
   const foot = footNotes([subset.length ? reFootnote(subset) : null, LEGACY_MARK ? legacyFootnote(rows) : null].filter(Boolean), chart.H);
   return { W: WC, H: foot.H, body: frame(WC, foot.H, `GAMEFEEL · RE (${RE_LABEL[view].toUpperCase()}) · SCORES`, lines) + chart.body + foot.body, wide: true };
@@ -860,9 +847,8 @@ function ppFig(scope, hidden) {
   const x0 = Math.min(...rows.map((d) => d.px)) / 1.8, x1 = Math.max(...rows.map((d) => d.px)) * 1.8;
   // score axis fitted to the data in steps of 5: the points get the height, not empty space
   const y0 = Math.max(0, Math.floor((Math.min(...ys) - 6) / 5) * 5);
-  const tiny = scope === 're' && RE_VIEW === 'blind-extra-hard';   // scores below 1: steps of 0.1
-  const y1 = tiny ? Math.max(0.2, Math.ceil(Math.max(...ys) * 12) / 10) : Math.min(100, Math.max(y0 + 20, Math.ceil((Math.max(...ys) + 4) / 5) * 5));
-  const yStep = tiny ? (y1 > 1 ? 0.2 : 0.1) : y1 - y0 <= 50 ? 5 : 10;
+  const y1 = Math.min(100, Math.max(y0 + 20, Math.ceil((Math.max(...ys) + 4) / 5) * 5));
+  const yStep = y1 - y0 <= 50 ? 5 : 10;
   const X = (v) => L + ((Math.log10(v) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0))) * (R - L);
   const Y = (v) => B - ((v - y0) / (y1 - y0)) * (B - T);
   let s = '';
@@ -870,9 +856,9 @@ function ppFig(scope, hidden) {
   // axes and grid
   s += `<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
   s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
-  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1 + 1e-9; v += yStep) {
+  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
     s += `<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="${C.ink}" stroke-opacity=".06" stroke-width="2"/>`;
-    s += `<text x="${L - 18}" y="${(Y(v) + 8).toFixed(1)}" font-size="22" font-weight="700" text-anchor="end" fill="${C.soft}">${+v.toFixed(1)}</text>`;
+    s += `<text x="${L - 18}" y="${(Y(v) + 8).toFixed(1)}" font-size="22" font-weight="700" text-anchor="end" fill="${C.soft}">${v}</text>`;
   }
   for (const t of [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5]) {
     if (t < x0 || t > x1) continue;
@@ -917,7 +903,7 @@ function ppFig(scope, hidden) {
   });
   pts.forEach((p) => {   // labels after every point, so no disc covers a label
     const d = p.d;
-    s += `<g data-m="${esc(d.id)}"><text x="${p.textX}" y="${p.ly + 10}" font-size="28" font-weight="800" text-anchor="${p.anchor}" fill="${C.ink}" stroke="#ffffff" stroke-width="7" paint-order="stroke">${esc(d.model)} <tspan font-weight="600" fill="${C.soft}">(${esc(d.effort)})</tspan> <tspan font-weight="700" fill="${C.soft}">${scope === "re" && RE_VIEW === "blind-extra-hard" ? fmt3(p.sc) : fmtScore(p.sc)}</tspan></text></g>`;
+    s += `<g data-m="${esc(d.id)}"><text x="${p.textX}" y="${p.ly + 10}" font-size="28" font-weight="800" text-anchor="${p.anchor}" fill="${C.ink}" stroke="#ffffff" stroke-width="7" paint-order="stroke">${esc(d.model)} <tspan font-weight="600" fill="${C.soft}">(${esc(d.effort)})</tspan> <tspan font-weight="700" fill="${C.soft}">${fmtScore(p.sc)}</tspan></text></g>`;
   });
   noteLines.forEach((t, i) => { s += `<text x="64" y="${B + 130 + 36 * i}" font-size="22" font-weight="600" fill="${C.soft}">${esc(t)}</text>`; });
   return { W: WP, H, body: frame(WP, H, title, lines) + s, wide: true };
@@ -974,9 +960,8 @@ function sizeFig(scope, hidden) {
   const x0 = Math.min(...xs) / 1.8, x1 = Math.max(...xs) * 1.8;
   // score axis fitted to the data in steps of 5, as in the price chart
   const y0 = Math.max(0, Math.floor((Math.min(...ys) - 6) / 5) * 5);
-  const tiny = scope === 're' && RE_VIEW === 'blind-extra-hard';   // scores below 1: steps of 0.1
-  const y1 = tiny ? Math.max(0.2, Math.ceil(Math.max(...ys) * 12) / 10) : Math.min(100, Math.max(y0 + 20, Math.ceil((Math.max(...ys) + 4) / 5) * 5));
-  const yStep = tiny ? (y1 > 1 ? 0.2 : 0.1) : y1 - y0 <= 50 ? 5 : 10;
+  const y1 = Math.min(100, Math.max(y0 + 20, Math.ceil((Math.max(...ys) + 4) / 5) * 5));
+  const yStep = y1 - y0 <= 50 ? 5 : 10;
   const X = (v) => L + ((Math.log10(v) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0))) * (R - L);
   const Y = (v) => B - ((v - y0) / (y1 - y0)) * (B - T);
   let s = '';
@@ -984,9 +969,9 @@ function sizeFig(scope, hidden) {
   // axes and grid
   s += `<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
   s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
-  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1 + 1e-9; v += yStep) {
+  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
     s += `<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="${C.ink}" stroke-opacity=".06" stroke-width="2"/>`;
-    s += `<text x="${L - 18}" y="${(Y(v) + 8).toFixed(1)}" font-size="22" font-weight="700" text-anchor="end" fill="${C.soft}">${+v.toFixed(1)}</text>`;
+    s += `<text x="${L - 18}" y="${(Y(v) + 8).toFixed(1)}" font-size="22" font-weight="700" text-anchor="end" fill="${C.soft}">${v}</text>`;
   }
   for (const t of [10, 20, 50, 100, 200, 500, 1000, 2000]) {
     if (t < x0 || t > x1) continue;
@@ -1277,7 +1262,6 @@ const EXTRA = [
   ['progress', 'Progress over time', 'GCI, the best score so far, by date'],
   ['agentic', 'Creativity vs Agentic Coding', 'Gamefeel creativity against agentic coding benchmarks'],
   ['balance', 'Game Balance Judgment vs Agentic Coding', 'Gamefeel RE against Terminal-Bench 4.1'],
-  ['extrahard', 'How Blind Extra Hard is scored', 'The formula, the worst-of-2 rule and why it is unfairly hard'],
   ['aeci', 'Blind Hard on the AECI scale', 'Its estimated difficulty against Anthropic’s benchmark chart'],
 ];
 const EXTRA_KEYS = EXTRA.map((e) => e[0]);
@@ -1302,18 +1286,15 @@ function rankListInner(scope, hidden) {
   const total = rows.length;
   rows = rows.slice(0, TOP_N);
   const isBH = scope === 're' && RE_VIEW === 'blind-hard';
-  const isXH = scope === 're' && RE_VIEW === 'blind-extra-hard';
   const isBHH = scope === 're' && RE_VIEW === 'blind-hard-human';
   const refs = isBHH ? [
     { v: HUMAN_EXPERT_BLIND_HARD.v, name: 'Human expert', note: '100+ hrs experience', color: HUMAN_EXPERT_BLIND_HARD.color },
     { v: HUMAN_AVG_BLIND_HARD.v, name: 'Avg 120 IQ human gamer', note: 'no experience', color: HUMAN_AVG_BLIND_HARD.color },
-  ] : isXH ? [
-    { v: HUMAN_PAIR_EXTRA_HARD.v, name: '2x 120 IQ human gamers', note: 'two people, one score', color: HUMAN_PAIR_EXTRA_HARD.color },
   ] : isBH ? [
     { v: HUMAN_AVG_BLIND_HARD.v, name: 'Avg 120 IQ human gamer', note: 'no experience', color: HUMAN_AVG_BLIND_HARD.color },
   ] : [];
   const maxAI = rows.length ? scoreOf(rows[0], scope) : 1;
-  const max = isBHH ? Math.max(HUMAN_EXPERT_BLIND_HARD.v, maxAI) : isXH ? Math.max(HUMAN_PAIR_EXTRA_HARD.v, maxAI) : maxAI;
+  const max = isBHH ? Math.max(HUMAN_EXPERT_BLIND_HARD.v, maxAI) : maxAI;
   const title = scope === 'overall' ? 'Overall' : scope === 're' ? `Gamefeel RE · ${RE_LABEL[RE_VIEW].toLowerCase()}` : SCOPE_LABEL[scope];
   const merged = [
     ...rows.map((d, i) => ({ kind: 'ai', d, i, v: scoreOf(d, scope) })),
@@ -1331,7 +1312,6 @@ function rankListInner(scope, hidden) {
   }).join('');
   const sub = scope === 'overall' ? 'Weighted average of the seven scores (RE combined counts 1.5x). Models with a partial record are not ranked.'
     : isBHH ? 'Blind hard (hand-rated cards, 1x) scaled to 60% against human baselines (~2% avg 120 IQ gamer with no experience, ~60% human expert with 100+ hrs).'
-    : isXH ? 'Unfairly hard on purpose: worst of 2 runs per card. Score = (separation × eAUC) ÷ max(1, 2 × MAE) × L2.5. Not part of RE combined or Overall.'
     : isBH ? 'Blind hard (hand-rated cards, 1x). Includes ~2% average 120 IQ human gamer baseline; see Blind hard · vs Human for the ~60% expert scale.'
     : scope === 're' ? 'Feedback on game proposals, especially balancing.' : 'Score out of 100.';
   const subFull = `${sub} ${topNote(rows.length, total)}`;
@@ -1713,9 +1693,6 @@ function tilesHTML(hidden, asList = false) {
       `<li><span class="mn"><b style="color:${HUMAN_AVG_BLIND_HARD.color}">120 IQ avg gamer</b></span><i style="width:${Math.max(3, (HUMAN_AVG_BLIND_HARD.v / bhMax) * 100).toFixed(1)}%;background:${HUMAN_AVG_BLIND_HARD.color}"></i><em>~2%</em></li>`,
     ].join('');
     add('explorer/re/score/blind-hard-human', 'Blind hard vs human', 'AI vs ~2% avg gamer and ~60% expert', `<ol class="mini">${bhRows}</ol>`);
-    const xhs = vis.filter((d) => d.re_extra_hard != null).sort((a, b) => b.re_extra_hard - a.re_extra_hard).slice(0, 3), xm = Math.max(HUMAN_PAIR_EXTRA_HARD.v, ...xhs.map((d) => d.re_extra_hard));
-    if (xhs.length) add('explorer/re/score/blind-extra-hard', 'Blind extra hard', 'Unfairly hard: the worst of 2 runs counts', `<ol class="mini">${[...xhs.map((d) => [d.re_extra_hard, `<li><span class="mn">${iconHTML(d)}<b>${esc(modelEffort(d))}</b></span><i style="width:${Math.max(1, (d.re_extra_hard / xm) * 100).toFixed(1)}%;background:${d.tint}"></i><em>${fmt3(d.re_extra_hard)}</em></li>`]),
-      [HUMAN_PAIR_EXTRA_HARD.v, `<li><span class="mn"><b style="color:${HUMAN_PAIR_EXTRA_HARD.color}">2x 120 IQ gamers</b></span><i style="width:${((HUMAN_PAIR_EXTRA_HARD.v / xm) * 100).toFixed(1)}%;background:${HUMAN_PAIR_EXTRA_HARD.color}"></i><em>~0.56%</em></li>`]].sort((a, b) => b[0] - a[0]).map((r) => r[1]).join('')}</ol>`);
   }
   const fam = {}; vis.filter((d) => d.avg != null && d.price > 0 && d.effort in EFFORT_ORDER).forEach((d) => { (fam[d.model] = fam[d.model] || []).push(d); });
   const F = Object.values(fam).filter((g) => g.length > 1).map((g) => g.sort((a, b) => EFFORT_ORDER[a.effort] - EFFORT_ORDER[b.effort]));
@@ -2008,7 +1985,7 @@ function quadMini(pts, ax) {   // gallery preview: the four quadrants and a dot 
 const GALLERY = [
   ['Model comparisons', ['agentic', 'balance', 'general']],
   ['Tables', ['glance', 'ledger']],   // the heatmap and the Ledger: every number, in rows
-  ['Reverse evaluation', ['rehelp', 'released', 'explorer/re/score/blind-hard-human', 'explorer/re/score/blind-extra-hard', 'extrahard']],
+  ['Reverse evaluation', ['rehelp', 'released', 'explorer/re/score/blind-hard-human']],
   ['Benchmark difficulty', ['aeci', 'aeci/method']],   // user, 2026-12-11: the RE Blind Hard AECI estimate, two infographics
   ['Cost, size and speed', ['explorer/overall/p2p', 'explorer/overall/size', 'speed/tps', 'effort']],
   ['Over time', ['progress']],
@@ -2017,7 +1994,6 @@ function galleryCards(hidden) {
   const tiles = Object.fromEntries(tilesHTML(hidden, true).map((t) => [t.go, t]));
   tiles.agentic = { go: 'agentic', title: 'Creativity vs Agentic Coding', sub: 'Gamefeel creativity against agentic coding benchmarks', body: quadMini(visibleOnly(agenticPoints(), hidden), QUAD_AXES.agentic) };
   tiles.balance = { go: 'balance', title: 'Game Balance Judgment vs Agentic Coding', sub: 'Gamefeel RE against Terminal-Bench 4.1', body: quadMini(visibleOnly(balancePoints(), hidden), QUAD_AXES.balanceLog) };
-  tiles.extrahard = { go: 'extrahard', title: 'How Blind Extra Hard is scored', sub: 'Worst of 2 and an unfairly hard formula', body: '<p class="xh-f mini"><span class="xh-frac"><span>separation × eAUC</span><span>max(1, 2 × MAE)</span></span><span>× L2.5</span></p><p class="tnote">For every card, the worse of two runs counts</p>' };
   tiles.aeci = { go: 'aeci', title: 'Blind Hard on the AECI scale', sub: 'Estimated difficulty against Anthropic’s chart', body: aeciMiniLadder() };
   tiles['aeci/method'] = { go: 'aeci/method', title: 'How the difficulty was estimated', sub: '25 models, a logistic fit, 4,000 simulations', body: aeciMiniCurve() };
   return tiles;
@@ -2031,7 +2007,7 @@ function galleryHTML(hidden) {
 function galleryStrip(hidden) {   // the Overview's More views: the same cards, without the group headings
   const tiles = galleryCards(hidden);
   // the Overview keeps its twelve chart cards (three full rows); the Ledger and the two AECI infographics are one click away on the More views page
-  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k] && k !== 'ledger' && !k.startsWith('aeci') && k !== 'extrahard').map((k) => cardHTML(tiles[k])).join('')}</div>`;
+  return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k] && k !== 'ledger' && !k.startsWith('aeci')).map((k) => cardHTML(tiles[k])).join('')}</div>`;
 }
 
 /* ---------- method / how it works page ---------- */
@@ -2043,33 +2019,6 @@ function methodHTML() {
     <section class="method-sec" id="method-visuals">
       <img class="method-img" src="assets/visuals-example-typecast.png" alt="Visuals Subsection Example: Typecast across 6 AI models" />
     </section>
-  </div>`;
-}
-
-/* ---------- How RE Blind Extra Hard is scored (user, 2026-12-12): a page under More views; the chart itself is in the Explorer ---------- */
-function extraHardHTML(hidden) {
-  const top = (d) => Math.max(d.xhRun1, d.xhRun2), rows = DATA.filter((d) => !hidden.has(d.id) && d.re_extra_hard != null).sort((a, b) => b.re_extra_hard - a.re_extra_hard || top(b) - top(a));
-  const max = Math.max(HUMAN_PAIR_EXTRA_HARD.v, ...rows.map(top), ...rows.map((d) => d.re_extra_hard));
-  const bar = (label, v, colour, main, text) => `<div class="xh-b${main ? ' main' : ''}"><span>${label}</span><span class="xh-t"><i style="width:${Math.max(0.6, (v / max) * 100).toFixed(1)}%;background:${colour}"></i></span><b>${text}</b></div>`;
-  const human = { v: HUMAN_PAIR_EXTRA_HARD.v, html: `<li class="xh-row"><div class="xh-n"><b>2x 120 IQ human gamers</b><small>two different people, counted as one score</small></div><div>${bar('Worst of 2', HUMAN_PAIR_EXTRA_HARD.v, HUMAN_PAIR_EXTRA_HARD.color, true, '~0.56%')}</div></li>` };
-  const list = [...rows.map((d) => ({ v: d.re_extra_hard, html: `<li class="xh-row" data-m="${esc(d.id)}"><div class="xh-n">${nameCell(d)}</div>` +
-    `<div>${bar('Worst of 2', d.re_extra_hard, d.tint, true, fmt3(d.re_extra_hard))}${bar('Run 1 alone', d.xhRun1, 'var(--ink-faint)', false, fmt3(d.xhRun1))}${bar('Run 2 alone', d.xhRun2, 'var(--ink-faint)', false, fmt3(d.xhRun2))}</div></li>` })), human].sort((a, b) => b.v - a.v).map((r) => r.html).join('');
-  const term = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
-  return `<div class="xh">
-    <section class="card"><h2>How Blind Extra Hard is scored <span class="xh-tag">Unfairly hard</span></h2>
-      <p class="sub">This one is unfair on purpose. A model has to judge the cards AI gets wrong most often, do it twice, and only its worse answer on each card counts. Scores close to 0 are expected, also for strong models. <button type="button" class="xh-link" data-goto="explorer/re/score/blind-extra-hard">Open the chart</button></p>
-      <p class="xh-f" role="math" aria-label="Score equals separation times e A U C, divided by the larger of 1 and 2 times M A E, times L 2.5"><span>Score =</span><span class="xh-frac"><span>separation × eAUC</span><span>max(1, 2 × MAE)</span></span><span>× L2.5</span></p>
-      <dl class="xh-dl">${term('Separation', 'How far apart the model puts good cards (6 and up) and bad cards, as a share of the real gap. 0 means it cannot tell them apart.')}${term('eAUC', 'How often a good card gets a higher rating than a bad one, rescaled so that guessing is 0 and perfect order is 1.')}${term('MAE', 'The average miss in points. Blind Hard divides by its square root; here the score is divided by twice the whole miss.')}${term('L2.5', 'Accuracy out of 100 that punishes big misses much more than small ones.')}</dl>
-      <p class="foot">If the separation or eAUC is below 0, the score is 0. A perfect judge scores 100. This score is not part of RE combined or Overall.</p></section>
-    <section class="card"><h2>Worst of 2</h2>
-      <p class="sub">The model rates every card in two independent runs that cannot see each other. For each card, the rating further from the true one is kept and the better one is thrown away. All the numbers in the formula come from the kept ratings.</p>
-      <div class="xh-ex"><div><small>True rating</small><b>7.5</b><em>made-up example</em></div><div><small>Run 1</small><b>7.1</b><em>misses by 0.4</em></div><div class="on"><small>Run 2</small><b>5.8</b><em>misses by 1.7, counts</em></div></div>
-      <p class="foot">If both runs miss by the same amount, the rating that hurts the score more is kept.</p></section>
-    <section class="card"><h2>Why it is unfairly hard</h2>
-      <ul class="xh-why"><li><b>One good run is not enough.</b> A lucky rating never helps, because only the worse of the two answers is used.</li><li><b>The cards are the worst ones for AI.</b> It uses the same locked set of 400 hand-rated cards as Blind Hard, picked because AI misjudges them most.</li><li><b>Misses cost more.</b> Being 2 points off on average divides the score by 4. On Blind Hard it divides by about 1.4.</li><li><b>Ratings have one decimal.</b> A model answers 6.3 or 7.8, not just 6 or 8.</li><li><b>People find it hard too.</b> Two different 120 IQ gamers, counted together as one score, get about 0.56%.</li></ul></section>
-    <section class="card"><h2>What worst of 2 does to a score</h2>
-      <p class="sub">The grey bars score each run alone with the same formula. Only the top bar is the result.</p>
-      <ol class="xh-list">${list}</ol></section>
   </div>`;
 }
 
@@ -2161,7 +2110,6 @@ function buildCurrent() {
     case 'ledger': return ledgerFig(state.sort, hidden);
     case 'method': return { html: methodHTML() };
     case 'aeci': return { html: aeciHTML() };
-    case 'extrahard': return { html: extraHardHTML(hidden) };
     case 'custom': return { html: customHTML(hidden) };
     default: return overviewFig(hidden);
   }
@@ -2210,7 +2158,7 @@ function controlsHTML() {
       return '<span class="slim-cap">More views</span>';
     case 'custom':
       return '<span class="slim-cap"><span class="desk-only">Custom benchmark · your own weights</span><span class="mob-only">Custom</span></span>';
-    case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance': case 'aeci': case 'extrahard':
+    case 'glance': case 'rehelp': case 'released': case 'effort': case 'general': case 'progress': case 'agentic': case 'balance': case 'aeci':
       return `<button type="button" class="crumb-btn" data-goto="views" title="Back to every extra chart"><span class="crumb-k">← More views</span><span class="crumb-sep">·</span><span>${esc(EXTRA.find((e) => e[0] === state.tab)[1])}</span></button>` +
         (state.tab === 'balance' ? `<div class="modes" role="group" aria-label="RE scale"><span class="seg-cap">RE scale</span>${[['1', 'Log'], ['0', 'Linear']].map(([v, l]) => `<button type="button" data-relog="${v}" class="${String(+state.reLog) === v ? 'on' : ''}" aria-pressed="${String(+state.reLog) === v}">${l}</button>`).join('')}</div>` : '');
     case 'models': case 'model': case 'compare': case 'embed':
@@ -2288,12 +2236,11 @@ function render() {
   const sentence = (t) => { const x = t.toLowerCase().replace(/\bre\b/g, 'RE').replace(/\bgci\b/g, 'GCI'); return x[0].toUpperCase() + x.slice(1); };
   const fi = FRAME_INFO, y0 = fi ? fi.y : 0;
   // Overall and RE charts: "Embed top 5" sits in the chart's own header (the toolbar chip stays only where there is no chart header)
-  const embAct = !f.html && state.tab === 'explorer' && (state.scope === 'overall' || state.scope === 're') && !(state.scope === 're' && RE_VIEW === 'blind-extra-hard')
+  const embAct = !f.html && state.tab === 'explorer' && (state.scope === 'overall' || state.scope === 're')
     ? `<button type="button" class="chead-act" data-gf-embed="${state.scope}" title="Embed the top 5 of this score on your own page"><span aria-hidden="true">&lt;/&gt;</span> Embed top 5</button>` : '';
-  const xhAct = !f.html && state.tab === 'explorer' && state.scope === 're' && RE_VIEW === 'blind-extra-hard' ? '<button type="button" class="chead-act" data-goto="extrahard" title="The formula, worst of 2 and why it is unfairly hard">How it is scored</button>' : '';
   $('#controls').classList.toggle('emb-in-card', !!embAct);
   $('#stage').innerHTML = f.html ? `<div class="fig sections">${f.html}</div>`
-    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead">${embAct}${xhAct}<h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
+    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead">${embAct}<h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
       (fi.lines.length > 1 ? `<details><summary>How to read this chart</summary>${fi.lines.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}</details>` : '') +
       `</header><svg viewBox="0 ${y0} ${f.W} ${f.H - y0}" xmlns="http://www.w3.org/2000/svg">${f.body}</svg></section></div>`;
   // the crop sits just below the title block; a chart label that reaches above it (the radar's top axis) moves the crop up
@@ -2341,7 +2288,7 @@ addEventListener('resize', () => { clearTimeout(fillT); fillT = setTimeout(fillT
    #general). Hashes are read case-insensitively, these aliases are understood, and anything else opens Overview. */
 const HASH_ALIAS = { '': 'overview', home: 'overview', start: 'overview', more: 'views', 'more-views': 'views', gallery: 'views',
   leaderboard: 'explorer', scores: 'explorer', charts: 'explorer', weights: 'custom', 'custom-weights': 'custom', methods: 'method', 'how-it-works': 'method',
-  'extra-hard': 'explorer/re/score/blind-extra-hard', heatmap: 'glance', 'blind-vs-assisted': 'rehelp', 'blind-hard-aeci': 'aeci', difficulty: 'aeci', eci: 'aeci', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix',
+  heatmap: 'glance', 'blind-vs-assisted': 'rehelp', 'blind-hard-aeci': 'aeci', difficulty: 'aeci', eci: 'aeci', progress: 'progress', 'general-capability': 'general', debugging: 'explorer/bugfix',
   browse: 'models', 'all-models': 'models', 'head-to-head': 'compare', h2h: 'compare', versus: 'compare', vs: 'compare', widget: 'embed', embeds: 'embed', 'embed-top-5': 'embed' };
 function normHash(raw) {
   let parts = decodeURIComponent(raw).trim().toLowerCase().replace(/\s+/g, '-').split('/');
@@ -2683,7 +2630,6 @@ const EXPORTS = [
   { name: 'scores-re-combined', build: () => reSingleFig('combined') },
   { name: 'scores-re-blind-hard', build: () => reSingleFig('blind-hard') },
   { name: 'scores-re-blind-hard-human', build: () => reBlindHardHumanFig(NONE) },
-  { name: 'scores-re-blind-extra-hard', build: () => reSingleFig('blind-extra-hard') },
   { name: 'scores-re-assisted-hard', build: () => reSingleFig('assisted-hard') },
   { name: 'scores-re-combined-hard', build: () => reSingleFig('combined-hard') },
   { name: 'scores-re-board', build: () => reBoardFig(NONE, true) },   // the opt-in board look, as an extra RE image
