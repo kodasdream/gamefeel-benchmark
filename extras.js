@@ -158,10 +158,10 @@ function gfAfterRender() {
 /* the same page again with new options (effort switch, a picked model): keeps the scroll position */
 function refreshPage() {
   resetMemo();
-  const st = $('#stage'), y = st.scrollTop;
+  const st = $('#stage'), sc = $('.main'), y = sc.scrollTop;   // .main scrolls, toolbar and all (extras.css "only the header stays put")
   RE_VIEW = 'combined';
   st.innerHTML = `<div class="fig sections">${pageHTML(state.tab)}</div>`;
-  st.scrollTop = y;
+  sc.scrollTop = y;
   $('#controls .tb-main').innerHTML = controlsHTML();
   writeHash();
   motion(st, true);
@@ -640,12 +640,12 @@ function ddOpen(dd) {
   const b = dd.querySelector('.gf-dd-b'), p = dd.querySelector('.gf-dd-p'), q = dd.querySelector('.gf-dd-q');
   dd.classList.remove('up', 'end');
   p.hidden = false; b.setAttribute('aria-expanded', 'true'); dd.classList.add('open');
-  // the list fits the room it has: below the button if at least about 6 rows fit there, else above. The room is measured
-  // inside #stage, which scrolls on its own and clips whatever reaches past its edges.
+  // the list fits the room it has: below the button if at least about 6 rows fit there, else above. The room is what shows of
+  // .main (on a wide screen it scrolls on its own and clips whatever reaches past its edges), under the header
   const l = dd.querySelector('.gf-dd-l'); l.style.maxHeight = '';
-  const box = (dd.closest('#stage') || document.documentElement).getBoundingClientRect();
+  const box = (dd.closest('.main') || document.documentElement).getBoundingClientRect();
   const bar = $('#tabs'), br = bar && bar.getBoundingClientRect();   // on a phone the tab bar sits fixed along the bottom
-  const r = b.getBoundingClientRect(), hi = Math.max(0, box.top);
+  const hd = $('header.top'), r = b.getBoundingClientRect(), hi = Math.max(0, box.top, hd ? hd.getBoundingClientRect().bottom : 0);
   const lo = Math.min(innerHeight, box.bottom, br && br.top > innerHeight / 2 ? br.top : innerHeight);
   const below = lo - r.bottom - 14, above = r.top - hi - 14, chrome = p.offsetHeight - l.offsetHeight;
   let room = below;

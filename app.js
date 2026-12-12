@@ -2257,13 +2257,13 @@ function render() {
   if (state.tab === 'method' && state.methodSec) {
     const target = $(`#method-${state.methodSec}`);
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
-    else $('#stage').scrollTop = 0;
+    else $('.main').scrollTop = 0;
   } else if (state.tab === 'aeci' && state.aeciSec) {
     const target = $(`#aeci-${state.aeciSec}`);
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
-    else $('#stage').scrollTop = 0;
+    else $('.main').scrollTop = 0;
   } else {
-    $('#stage').scrollTop = 0;
+    $('.main').scrollTop = 0;   // .main, not #stage, scrolls on a wide screen, so the toolbar scrolls away with the page (extras.css)
   }
   applySpot();
   renderSidebar();

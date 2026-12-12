@@ -22,6 +22,18 @@
 .brand:hover .brand-ico { transform: scale(1.05); }
 .brand:focus-visible { outline: 2px solid var(--azure); outline-offset: 4px; }
 
+/* ---------- only the header stays put ----------
+   On a wide screen the page is a fixed frame and only the area under the toolbar used to scroll, so the toolbar stayed on screen
+   (user, 2026-12-12: only the header should). Now the whole column scrolls, toolbar included. No page is wider than the column,
+   so nothing scrolls sideways. Under 900px the page itself scrolls, under a sticky header: style.css's "position: relative" for
+   the folding search (max-width 1520px) came later in the file and undid that, so the header scrolled away on tablets and
+   phones too. Sticky anchors the folded search just as well. */
+@media (min-width: 901px) {
+  .main { overflow-x: hidden; overflow-y: auto; }
+  .stage { flex: 1 0 auto; min-height: auto; overflow: visible; }
+}
+@media (max-width: 900px) { header.top { position: sticky; top: 0; z-index: 20; } }
+
 /* ---------- header room ----------
    The Models tab makes the header about 90px wider than the site's own breakpoints were drawn for, so below 1660px the entry count
    and "(latest)" fold away first. The search stays a full box down to 1300px (user, 2026-12-09: the folded icon at 1536px was
