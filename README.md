@@ -1,8 +1,56 @@
 # The GameFeel Benchmark
 
-A creativity-focused game balancing and game design benchmark for AI models. Rather than testing generic coding or textbook puzzles, it measures whether models actually understand game design, balance, and feel: each model adds content and balance changes to 12 never-published games, and is scored across coding, gamefeel, creativity, and reverse-evaluation (RE). The site shows each model's scores against its price per task, and the open-weight models with a stated size.
+A creativity-focused game balancing and game design benchmark for AI models. Rather than testing generic coding or textbook puzzles, it measures whether models actually understand game design, balance, and feel: each model adds content and balance changes to 12 never-published games, and is scored across coding, gamefeel, creativity, and reverse-evaluation (RE).
 
 **Open the benchmark:** [https://kodasdream.github.io/gamefeel-benchmark/](https://kodasdream.github.io/gamefeel-benchmark/)
+
+## Watch the explainer
+
+[![Watch the 36-second GameFeel Benchmark explainer on X](assets/trailer-still.png)](https://x.com/follistatindev/status/2131122241601487220)
+
+A 36-second video on what the benchmark tests and how it is scored. [Watch it on X](https://x.com/follistatindev/status/2131122241601487220).
+
+## Current results
+
+<!-- results:start -->
+Version v1.5.3, updated 2026-12-12. Each model is listed once, at its best effort level.
+
+**Overall**
+
+| # | Model | Effort | Score |
+|---|---|---|---|
+| 1 | Opus-Next (d38) (unreleased) | XHigh | 49.31 |
+| 2 | Gemini-4-Carbon | High | 47.54 |
+| 3 | Fable-5.2 | Max | 47.12 |
+| 4 | Gemini-4-Neon | XHigh | 46.87 |
+| 5 | qoHawk (unreleased) | Max | 45.64 |
+
+**RE Blind Hard**
+
+| # | Model | Effort | Score |
+|---|---|---|---|
+| 1 | Opus-Next (d38) (unreleased) | XHigh | 11.14 |
+| 2 | Opus-Next (d92) (unreleased) | Max | 9.56 |
+| 3 | Fable-5.2 | Medium | 7.13† |
+| 4 | qoHawk (unreleased) | Max | 6.83† |
+| 5 | Gemini-4-Argon | High | 6.74 |
+
+† Recalculated from an older v1.5.1 run.
+<!-- results:end -->
+
+Unreleased models are early builds that are not publicly available. The [full leaderboards](https://kodasdream.github.io/gamefeel-benchmark/) have every model and effort level, with prices.
+
+## How hard is it? The AECI estimate
+
+AECI is the difficulty scale Anthropic uses to compare benchmarks, based on Epoch AI's Capabilities Index (ECI). I estimated where **RE Blind Hard**, the hardest published part of this benchmark, would sit on it: about **199.75 AECI**, above every benchmark Anthropic plotted.
+
+[![Where RE Blind Hard would sit on Anthropic's AECI difficulty scale: about 199.75, above every plotted benchmark](assets/aeci-blind-hard.webp)](https://kodasdream.github.io/gamefeel-benchmark/#aeci)
+
+- **Range:** the 90% range is wide, from 185 to 249. Blind Hard came out above the hardest plotted benchmark in 48% of the simulated fits.
+- **Method:** 26 models have both a Blind Hard score and an ECI. A curve is fitted to them 4,000 times to find the capability a model would need to score 50%, and the result is then shifted onto the AECI scale.
+- **Status:** this is my own estimate. Neither Anthropic nor Epoch AI has published a value for this benchmark.
+
+Read the [blog post](https://kodasdream.github.io/personal/newsletter/re-blind-hard-on-the-aeci-scale/) for the full explanation, or see the [method chart](https://kodasdream.github.io/gamefeel-benchmark/#aeci/method).
 
 ## How the benchmark works
 
@@ -62,7 +110,7 @@ For the gamefeel and creativity tests, models are told to add 30 to 100 new item
 - **Assisted Hard:** the same assisted run scored only on designer hand-rated items (1x multiplier).
 - **Blind Released:** blind evaluation on proposals for released commercial games (such as Balatro, Slay the Spire, and World of Warcraft), used to measure the gap between seen and unseen games.
 
-**How hard is Blind Hard?** An average 120 IQ human gamer who has never played the unreleased video games being evaluated scores **2%** on the Blind Hard subsection. Even at the frontier, the task stays extremely difficult: the best singular AI model currently scores **7.1%**, and the best AI agent swarm reaches **11.2%**. Capabilities are already past a typical human baseline and trend upward as models improve, while remaining very far from saturation.
+**How hard is Blind Hard?** An average 120 IQ human gamer who has never played the unreleased video games being evaluated scores **2%** on the Blind Hard subsection. Even at the frontier, the task stays extremely difficult: the best released model scores **7.1%**, the best unreleased model **11.1%**, and the best AI agent swarm **11.2%**. Capabilities are already past a typical human baseline and trend upward as models improve, while remaining very far from saturation.
 
 For a visual walkthrough of how Reverse-Evaluation and the Combined RE formula work, see the [Methodology page](https://kodasdream.github.io/gamefeel-benchmark/#method/re).
 
@@ -74,11 +122,60 @@ For a visual walkthrough of how Reverse-Evaluation and the Combined RE formula w
 
 `((fsep * max(0, (AUC - 0.5) * 2)) / max(1, sqrt(MAE))) * L2.5 * M`
 
-where `M` is `1.5` on the regular subsections and `1` on the Hard subsection.
+where `M` is `1.5` on the regular subsections and `1` on the Hard subsections.
 
 > *Formula terms:* `fsep` = folded separation ratio between high- and low-rated items relative to the ground-truth gap (penalizing both under- and over-separation); `AUC` = area under the ROC curve for ranking higher-rated items above lower-rated ones; `MAE` = mean absolute rating error against the answer key; `L2.5` = power-mean accuracy (`p = 2.5`) that penalizes large rating misses more heavily than small ones.
 
+#### A worked example
+
+Everything in this example is made up. No card, rating or score here comes from the benchmark.
+
+The model is shown a card and rates it from 1 to 10:
+
+> **Low Water** (Uncommon, 9 gold)<br>
+> *Feeds the tiles around the biggest number.*<br>
+> **On trigger:** Takes 10% from the highest tile on the board and splits it between that tile's neighbours.<br>
+> **Also:** Loses 1 every round it is not touched.
+
+The model gives it **7**. The hidden answer key says **7.25**, so the model missed by 0.25. It then does the same for every other card. A real run has hundreds, but six are enough to show the scoring:
+
+| Card             | Answer key | Good or bad | Model's rating | Miss |
+|------------------|------------|-------------|----------------|------|
+| Echo Lantern     | 8.5        | Good        | 6.5            | 2    |
+| Low Water        | 7.25       | Good        | 7              | 0.25 |
+| Second Wind Bell | 6.5        | Good        | 5              | 1.5  |
+| Paper Crown      | 4          | Bad         | 6              | 2    |
+| Glass Anchor     | 3          | Bad         | 4              | 1    |
+| Rust Tax         | 2          | Bad         | 3.5            | 1.5  |
+
+A card counts as good when its answer-key rating is 6 or higher.
+
+1. **Separation (`fsep`): 0.377.** In the answer key, good cards average 7.42 and bad ones 3, a gap of 4.42. The model's averages are 6.17 and 4.5, a gap of only 1.67. 1.67 ÷ 4.42 = 0.377.
+2. **Ranking (`AUC`): 0.889.** Of the 9 ways to pair a good card with a bad one, the model ranked 8 correctly. It only got Second Wind Bell (5) and Paper Crown (6) the wrong way round. Guessing would give 0.5, so this is rescaled: (0.889 - 0.5) × 2 = 0.778.
+3. **Average miss (`MAE`): 1.375.** The score is divided by its square root, 1.173.
+4. **Accuracy (`L2.5`): 82.8.** This is out of 100, and big misses cost more than small ones.
+
+Together: 0.377 × 0.778 ÷ 1.173 × 82.8 = **20.7** at the 1x multiplier used for the Hard subsections, or **31.1** at the regular 1.5x.
+
+The average miss looks respectable, but the score is low because the model played it safe. It rated nearly everything between 4 and 7 and barely separated good designs from bad ones.
+
 **Human-evaluated subcategories (Gamefeel, Ideas, Visuals, Audio).** Each of these has about 800 tasks per subcategory per game (about 38,400 human-rated tasks in total). Every task is scored individually from 1 to 10 by a human evaluator, and the average of those scores is the result for that subcategory on that game. Averages are multiplied by 10 to give the score out of 100 used in the data, so an average of 5.43 becomes 54.3.
+
+## Why the games and answer keys are private
+
+- **The games:** all 12 are unpublished projects. If they were public, they could end up in training data, and a model could then remember a game instead of working out how it plays.
+- **The answer keys:** anyone with the keys could train or tune a model on the answers, and its score would mean nothing.
+- **The handoffs:** these are the full instructions and material a model receives for a test. They contain the rules of the unpublished games and the text of every card to be rated, and the Assisted handoff also includes 39 real answers. Publishing a handoff would give away most of that test.
+
+Most of the benchmark therefore stays private. The exception is a set of semi-public snippets shared with researchers, which make up less than 1% of all tasks. A leaked task can't be made private again, and replacing it means new design work and new human ratings.
+
+The cost is that outsiders can't rerun the full benchmark themselves. To keep it open to scrutiny, the scoring formula, the method and every published score are public.
+
+## Limitations
+
+- **Human scores involve judgement.** Gamefeel, Ideas, Visuals and Audio are rated by people, and other evaluators might score them differently.
+- **Not every model has run every test.** Missing RE parts are estimated from the parts a model has run, so a model with few RE runs has a less certain RE Combined and Overall.
+- **Versions differ.** Compare raw scores within one version. The Gamefeel Capabilities Index (`gci`) is there for comparing across versions.
 
 ## The data
 
@@ -106,54 +203,18 @@ The results are published as a CSV file: [`data/gamefeelbench.csv`](data/gamefee
 | `size_basis`                   | The quantization the size is for, where stated |
 | `re_test`                      | A note when the RE score is from the semi-private subset of the RE test (748 tasks). Every other result is the full test, over 8,000 tasks. Blank for the full test |
 | `aa_index`                     | Artificial Analysis Intelligence Index (artificialanalysis.ai, read 2026-11-13) for the same model and reasoning effort. Blank when the model is not on their leaderboard |
-| `gci`                          | Gamefeel Capabilities Index: comparable across benchmark versions. On v1.5 it equals `avg`; later versions (v1.5.2 now) are mapped onto it through models tested in both. History in `data/gci-history.csv` |
+| `gci`                          | Gamefeel Capabilities Index: comparable across benchmark versions. On v1.5 it equals `avg`; later versions (v1.5.3 now) are mapped onto it through models tested in both. History in `data/gci-history.csv` |
 | `release_date`                 | The model's public release date (YYYY-MM-DD); blank for unreleased or stealth models, which get no GCI |
 | `re_blind_hard`, `re_assisted_hard` | RE hard: the blind and assisted runs scored only on the cards the designers rated by hand, at 1x (no 1.5x multiplier) |
 
 A blank score means the model has no score for that subcategory.
 
-## Models, head to head and the embeddable top 5
+## Using the results
 
-- **Models** (key `9`, `#models`): every model as a card, sortable by overall, RE, price, speed or newest. Click a card for its own page (`#model/<model>` or `#model/<model>/<effort>`): scores against the category leader, the five RE parts, the reasoning-effort ladder and rivals.
-- **Head to head** (key `0`, `#compare/<entry>/<entry>`): two entries side by side, with mirrored bars, price and speed, and a one-line verdict. Pick two cards with **+ Compare** on the Models page, or use the selects.
-- **Embed the top 5** (`#embed/overall`, or the **Embed top 5** button in the top-right corner of the Explorer's Overall and RE charts): builds a snippet for a small live leaderboard. The widget is this same app in a widget-only mode, so its numbers always match the leaderboard.
+Any platform can host, republish or chart the CSV results, as long as they are **clearly labelled as GameFeel Benchmark results** and not presented as the platform's own. The full terms are in [LICENSE.md](LICENSE.md).
 
-**The ☰ menu** is a command sheet in three groups (Explore, Models, Reference). Each row has an outline icon in a quiet tile (the tile takes the azure accent on hover and for the current page) and its shortcut as a plain gray figure (`1`–`9`, `0`; hidden on touch screens). The icons are drawn after [Lucide](https://lucide.dev) (ISC licence). **Embed** is a small button in the bottom-right corner of the sheet, and a search for "embed" still finds it. The **Ledger** lives in More views (in its "Tables" group with the heatmap; its card shows the first three rows; a "← More views" button leads back); key `5`, `#ledger` and a search for "ledger" still open it. Every edge of the sheet sits on one 20px inset. The side panel shows the page preview and the live top 3, on one 16px rhythm, at about the height of the two lists (which centre in whatever is left); the line about the data (entries, fully scored, last update) sits in the footer after the version picker.
+A label like this is enough:
 
-**Header.** The logo and the name ("GameFeel Benchmark", with the subtext "Models ranked on game feel") link back to the main page. The name is set in Ubuntu Sans Bold (700). The search box stays a full box down to a 1300px window (the entry count and "(latest)" fold away first to make room); below that it is an icon that keeps its place, and on focus the field opens to the left over the tabs. A search left in place keeps the icon blue with a dot. The header is the only part that stays on screen while scrolling: the toolbar under it (score tabs, Scores/Price/Size, the switches) scrolls away with the page, on every screen size.
+> Source: GameFeel Benchmark v1.5.3, https://kodasdream.github.io/gamefeel-benchmark/
 
-**Font.** The site's face, Ubuntu Sans, is bundled in `fonts/`: the variable font's Latin and Latin Extended subsets from Google Fonts (weights 100 to 800, about 85 KB together), declared with `@font-face` at the top of `style.css` and preloaded in `index.html`, so every browser shows the same face whether or not it is installed. `init()` in `app.js` waits for it (at most 2.5 s, alongside the data) so the charts measure their labels in it. Ubuntu Sans is by Dalton Maag, David Jonathan Ross and Dual Type, under the Ubuntu Font Licence 1.0, which travels with it as `fonts/LICENCE-ubuntu-sans.txt`.
-
-**Display names.** `MODEL_RENAME` in `app.js` gives a model a short name on every page while the CSVs keep the full one (`Qwen-4-Flash-Early? (qoHawk)` shows as `qoHawk`). It is applied when the data and the outside scores are read, so links and joins all use the short name.
-
-**Overview hero.** In a landscape window (wider than 7:5, so 16:9, 16:10 and 3:2) with at least 880px of room, the headline takes the left side and the three leaders stand in the right side (1.3 shares of the width to the headline's 1) as three tall cards with long category bars. The cards scale with the room they have (the podium is a container named `ovpod`; the overview's own container is named `ov`, so its queries never ask the podium) and share their rows (subgrid), so logos, names, scores and bars line up. The version line sits under the paragraph, so the headline starts level with the cards. A squarer window keeps the full-width headline with the three full cards under it (`style.css`, the `@media (min-aspect-ratio: 7/5)` block after the overview container queries).
-
-**Motion.** Bars squash up from their baseline when a page opens (the Overview, the model pages, head to head, and the Explorer's score columns), never on a filter click. A NEW! tag or warning mark drops onto its column once that bar has landed. In the Explorer, the Scores / Price / Size switch stays on the same line as the score buttons; on narrower windows the buttons tighten first, then the switch shows only its icons. With the system's reduce-motion setting on (Windows: Settings › Accessibility › Visual effects › Animation effects), the site skips all of it on purpose.
-
-**Header room.** The Models tab makes the header wider, so the entry count and the "(latest)" label drop out below 1660px, the search box folds to its icon below 1300px (`extras.css`), and the tab strip can scroll instead of pushing the theme switch off screen.
-
-**Dropdowns.** Every picker on the site (Add a model on Profiles, the two Head to head models, Compare with on a model page, the embed builder's score and RE score, the Custom page's price limit) is the site's own dropdown (`ddHTML` in `extras.js`), not the browser's select. A model list has a search box (model, effort or lab) and shows each entry with its lab icon, effort and score; the current choice is ticked. It works with the mouse and the keyboard (arrows, Home/End, Enter, Escape), opens upwards when there is no room below, and on a phone stays clear of the bottom tab bar.
-
-**Profiles.** Each picked model is one shape on the radar, in a colour of its own (not its lab's, so two models from one lab can be told apart), with up to 6 models at once. By default each corner of the radar runs from the lowest score any ranked model got there (the dashed inner ring) to the highest (the outer ring), and each corner's range is printed under its name, so the shapes spread out instead of bunching in the middle; the Scale switch goes back to a plain 0 to 100 on every corner. Beside the radar, the picked models are listed with their overall score, rank, strongest and weakest score and a × to remove them. Under the list are an "Add a model" picker (the header search narrows it) and presets: Top 3, Top 5, Best open weights, Clear. Below, a score-by-score table gives the numbers, with the highest picked score in each row in bold. Pointing at a model fades the other shapes. The pick is kept in the link (`#profiles/<entry>,<entry>`), so a set of models can be shared; the default top 3 keeps the plain `#profiles`.
-
-**Blind Hard on the AECI scale** (More views, "Benchmark difficulty" section; `#aeci`, `#aeci/method`): two infographics, an outside estimate of where RE Blind Hard would sit on Anthropic's AECI difficulty scale (about 199.75) and how it was estimated. Its two gallery cards open the same page at the estimate or at the method; the Estimate and Method buttons jump between them, and each image opens full size. The images are drawn at 1600px and saved at 2x as lossless WebP. They are not part of the data or the scores, and the Overview's More views strip leaves them out so it keeps its twelve chart cards.
-
-The widget lives at `?embed=<score>` and takes these options: `view` (RE only: `combined`, `blind`, `assisted`, `released`, `blind-hard`, `assisted-hard`), `theme` (`light`, `dark`, or leave out to follow the visitor), `n` (3 to 10 rows, default 5), `open=1` (open-weights models only), `unreleased=0` (hide unreleased builds) and `title=0` (no title bar). The page posts its height to the parent (`{gf: 'embed-height', height}`), which the snippet's small script uses to size the frame.
-
-## Preview the site on your computer
-
-The page loads its data from files, so open it through a local server rather than by double-clicking `index.html`:
-
-```
-python3 -m http.server 8000
-```
-
-Then open [http://localhost:8000](http://localhost:8000) in a browser.
-
-## Files
-
-- `index.html`, `style.css`, `app.js`: the website
-- `extras.js`, `extras.css`: the ☰ command sheet, the Models, model and head-to-head pages, the embed widget and builder, and the motion (loading staircase, count-up, squash-and-stretch bars)
-- `data/`: the published data (CSV and one small metadata file)
-- `lab-icons/`: the lab logos, as SVG
-- `assets/`: visual explainer graphics shown on the website's Method page, and the two RE Blind Hard AECI infographics (`aeci-*.webp`) shown under More views
+Notes on how the website is built are in [SITE.md](SITE.md).
