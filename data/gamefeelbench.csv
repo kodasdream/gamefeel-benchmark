@@ -52,7 +52,7 @@ Qwen-4-Max,XHigh,alibaba,Alibaba Qwen,0.47,sub,1M,,,70,,,,,,,1.97,5.56,16.58,4.7
 Hy4-Flash,High,tencent,Tencent Hunyuan,0.01,api,1M,,,,,,,,,,,,7.57,3.38977,,yes,440.5,"BF16, 220B params (Hugging Face)",,,,,,,v1.5.1,5.48,1.79,0.88,7.23,2026-11-16,
 gpt-6.2-astra,Max,openai,OpenAI,3.43,sub,1M,,,,,,,,,,9.09,25.25,,14.26,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.58,8.67,,,,,,2026-11-18,
 gpt-6.2-astra,High,openai,OpenAI,2.04,sub,1M,,,,,,,,,,8.39,26.6,,14.4778,,,,,"Semi-private subset of the RE test, 765 tasks",,,,2.8,9.63,,,,,,2026-11-18,
-Deepseek-V4.1-Flash-1214,Max,deepseek,DeepSeek,0.21,api,1M,34,1,300,68,68,35,39,59,40,6.52,8.26,19,7.80462,42.76,,,,,,45.61,2026-12-14,1.6,2.88,,,,,,2026-12-14,
+Deepseek-V4.1-Flash-1214,Max,deepseek,DeepSeek,0.21,api,1M,34,1,300,68,68,35,39,59,40,6.52,8.26,19,7.80462,42.76,yes,,,,,45.61,2026-12-14,1.6,2.88,,,,,,2026-12-14,
 Gemini-4-Neon,XHigh,google,Google DeepMind,1.33,sub,1M,37,1,400,63,74,48,42,55,39,9.94,37.63,42.3,20.3515,46.87,,,,,,,,2.38,12.62,,,,,,2026-11-20,
 Gemini-4-Hydrogen,XHigh,google,Google DeepMind,1.01,sub,1M,,,,,,,,,,10.63,14.42,36.4,13.6662,,,,,,,,,2.42,3.61,,,,,,2026-11-20,
 Gemini-4-Neon,Medium,google,Google DeepMind,0.54,sub,1M,32,1,400,56,61,48,42,51,32,22.92,39.21,40.24,25.9592,43.86,,,,,,,,6.32,12.12,,,,,,2026-11-20,
