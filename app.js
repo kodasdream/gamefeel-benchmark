@@ -1986,7 +1986,7 @@ const GALLERY = [
   ['Model comparisons', ['agentic', 'balance', 'general']],
   ['Tables', ['glance', 'ledger']],   // the heatmap and the Ledger: every number, in rows
   ['Reverse evaluation', ['rehelp', 'released', 'explorer/re/score/blind-hard-human']],
-  ['Benchmark difficulty', ['aeci', 'aeci/method']],   // user, 2026-12-11: the RE Blind Hard AECI estimate, two infographics
+  ['Benchmark difficulty', ['aeci', 'aeci/method', 'aeci/update']],   // the RE Blind Hard AECI estimate, three infographics
   ['Cost, size and speed', ['explorer/overall/p2p', 'explorer/overall/size', 'speed/tps', 'effort']],
   ['Over time', ['progress']],
 ];
@@ -1995,7 +1995,8 @@ function galleryCards(hidden) {
   tiles.agentic = { go: 'agentic', title: 'Creativity vs Agentic Coding', sub: 'Gamefeel creativity against agentic coding benchmarks', body: quadMini(visibleOnly(agenticPoints(), hidden), QUAD_AXES.agentic) };
   tiles.balance = { go: 'balance', title: 'Game Balance Judgment vs Agentic Coding', sub: 'Gamefeel RE against Terminal-Bench 4.1', body: quadMini(visibleOnly(balancePoints(), hidden), QUAD_AXES.balanceLog) };
   tiles.aeci = { go: 'aeci', title: 'Blind Hard on the AECI scale', sub: 'Estimated difficulty against Anthropic’s chart', body: aeciMiniLadder() };
-  tiles['aeci/method'] = { go: 'aeci/method', title: 'How the difficulty was estimated', sub: '26 models, a logistic fit, 4,000 simulations', body: aeciMiniCurve() };
+  tiles['aeci/method'] = { go: 'aeci/method', title: 'How the difficulty was estimated', sub: '37 results, a custom slope, 4,000 simulations', body: aeciMiniCurve() };
+  tiles['aeci/update'] = { go: 'aeci/update', title: 'What changed in the 14 December update', sub: '37 results, custom slope, v1.5.1 ×0.75', body: aeciMiniUpdate() };
   return tiles;
 }
 const cardHTML = (t) => `<button type="button" class="tile" data-open="${t.go}"><span class="th"><b>${esc(t.title)}</b><span class="arrow">↗</span></span><small>${esc(t.sub)}</small><div class="tb">${t.body}</div></button>`;
@@ -2006,7 +2007,7 @@ function galleryHTML(hidden) {
 }
 function galleryStrip(hidden) {   // the Overview's More views: the same cards, without the group headings
   const tiles = galleryCards(hidden);
-  // the Overview keeps its twelve chart cards (three full rows); the Ledger and the two AECI infographics are one click away on the More views page
+  // the Overview keeps its twelve chart cards (three full rows); the Ledger and the three AECI infographics are one click away on the More views page
   return `<div class="tiles">${GALLERY.flatMap(([, keys]) => keys).filter((k) => tiles[k] && k !== 'ledger' && !k.startsWith('aeci')).map((k) => cardHTML(tiles[k])).join('')}</div>`;
 }
 
@@ -2023,17 +2024,20 @@ function methodHTML() {
 }
 
 /* ---------- Blind Hard on the AECI scale (user, 2026-12-11) ----------
-   Two infographics: where GameFeel V1.5.3 RE Blind Hard would sit on Anthropic's AECI difficulty scale, and how that was
-   estimated. They are images (assets/aeci-*.webp, drawn at 1600px, saved at 2x); the numbers are an outside estimate,
+   Three infographics: where GameFeel V1.5.3 RE Blind Hard would sit on Anthropic's AECI difficulty scale, how that was
+   estimated, and what changed in the 14 December update. They are images (assets/aeci-*.webp, drawn at 1600px, saved at 2x); the numbers are an outside estimate,
    not an Anthropic or Epoch value. The gallery cards below are small static drawings of the same results. */
 const AECI_POST = 'https://kodasdream.github.io/personal/newsletter/re-blind-hard-on-the-aeci-scale/';
 function aeciHTML() {
   return `<div class="method-wrap aeci-wrap">
     <section class="method-sec" id="aeci-estimate">
-      <a href="assets/aeci-blind-hard.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-blind-hard.webp" width="1600" height="1595" alt="GameFeel V1.5.3 RE Blind Hard on Anthropic’s AECI difficulty scale: an estimated 199.75 (50% range 192 to 213, 90% range 185 to 249), above every benchmark on Anthropic’s chart. The hardest plotted are an unnamed long-context benchmark at 199, an unnamed life-sciences benchmark at 198 and an unnamed AI-research benchmark at 190. A 120-IQ human familiar with video games scores about 2% on Blind Hard; the best single model 11.1%." /></a>
+      <a href="assets/aeci-blind-hard.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-blind-hard.webp" width="1600" height="1637" alt="GameFeel V1.5.3 RE Blind Hard on Anthropic’s AECI difficulty scale: an estimated 200.3 (50% range 193 to 211, 90% range 185 to 260), above every benchmark on Anthropic’s chart. The hardest plotted are an unnamed long-context benchmark at 199, an unnamed life-sciences benchmark at 198 and an unnamed AI-research benchmark at 190. A 120-IQ human familiar with video games scores about 2% on Blind Hard; the best single model 11.1%." /></a>
     </section>
     <section class="method-sec" id="aeci-method">
-      <a href="assets/aeci-method.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-method.webp" width="1600" height="2301" alt="How the difficulty was estimated: Epoch’s logistic item-response model, score = sigma(alpha times (C minus D)); RE Blind Hard scores for 26 models with a known ECI; 4,000 simulated fits, each with a slope drawn from Epoch’s frontier benchmarks; and a shift of +1.5 to +11 onto Anthropic’s AECI scale. Median 198.2 AECI, headline 199.75." /></a>
+      <a href="assets/aeci-method.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-method.webp" width="1600" height="2363" alt="How the difficulty was estimated: Epoch’s logistic item-response model, score = sigma(alpha times (C minus D)); 37 GameFeel results from 35 models with a known ECI; a custom slope fitted from the results; horizontal 1σ ECI error bars for the unreleased Opus-Next and Sonnet-next estimates; the 11 v1.5.1 results at 0.75 confidence; 4,000 simulated draws weighted at 5% likelihood; and a shift of +1.5 to +11 onto Anthropic’s AECI scale. Weighted median 200.3 AECI." /></a>
+    </section>
+    <section class="method-sec" id="aeci-update">
+      <a href="assets/aeci-update.webp" target="_blank" rel="noopener" title="Open full size"><img class="method-img" src="assets/aeci-update.webp" width="1600" height="1880" alt="The 14 December 2026 update: 37 results from 35 models. Eleven results were added or newly counted: both Opus-Next checkpoints, six Sonnet-next checkpoints, DeepSeek-V4.1-Flash-1214 and the two additional Fable-5.2 runs; all three Fable-5.2 results now count. The logistic method scores a model as sigma(alpha times (C minus D)); 4,000 draws resample the results, fit the slope and difficulty, weight each draw at 5% likelihood, and add an AECI offset. The unreleased Opus-Next and Sonnet-next ECI estimates carry a 1σ error of 5 ECI points, the 11 v1.5.1 results count at 0.75 confidence, and the weighted median is 200.3 AECI, close to the previous 199.75." /></a>
     </section>
     <p class="aeci-note">An estimate from current results, not an Anthropic or Epoch value. ECI data: Epoch AI, CC BY 4.0. The write-up is in the <a href="${AECI_POST}">newsletter</a>.</p>
   </div>`;
@@ -2043,22 +2047,30 @@ function aeciMiniLadder() {
   const lo = 175, hi = 225, at = (v) => (((v - lo) / (hi - lo)) * 100).toFixed(1);
   const mark = (v, c) => `<i style="left:calc(${at(v)}% - 2px);width:4px;background:${c}"></i>`;
   const row = (name, v, val, hl) => `<li><span class="mn"><b${hl ? ' style="color:var(--azure)"' : ''}>${name}</b></span><span class="db">` +
-    (hl ? `<i style="left:${at(192)}%;width:${(at(213) - at(192)).toFixed(1)}%;background:var(--azure);opacity:.3"></i>${mark(v, 'var(--azure)')}` : mark(v, 'var(--ink-faint)')) + `</span><em>${val}</em></li>`;
-  return `<ol class="mini">${row('RE Blind Hard', 199.75, '≈199.75', true)}${row('Long context (unnamed)', 199, '199')}${row('Life sciences (unnamed)', 198, '198')}` +
+    (hl ? `<i style="left:${at(193)}%;width:${(at(211) - at(193)).toFixed(1)}%;background:var(--azure);opacity:.3"></i>${mark(v, 'var(--azure)')}` : mark(v, 'var(--ink-faint)')) + `</span><em>${val}</em></li>`;
+  return `<ol class="mini">${row('RE Blind Hard', 200.3, '≈200.3', true)}${row('Long context (unnamed)', 199, '199')}${row('Life sciences (unnamed)', 198, '198')}` +
     `${row('AI research (unnamed)', 190, '190')}${row('Remote Labor Index', 183, '183')}</ol><p class="tnote">AECI · the blue bar is the estimate’s 50% range</p>`;
 }
-// gallery card: the logistic curve at the median slope, with the 26 measured models (Epoch ECI, RE Blind Hard %) in its bottom corner
-const AECI_PTS = [[172.9,7.13],[171.9,2.66],[171.6,6.32],[171.4,2.8],[168.9,4.66],[168.3,0.67],[168.3,3.41],[168.1,0.54],[167.1,1.3],[166.3,2.42],[166.3,6.74],[166.2,1.85],[161.9,1.46],[161.7,0],[161.6,0.45],[160.9,0],[160.1,1.43],[159.8,0.09],[159.4,1.79],[159.2,0.94],[158.2,0.54],[158.1,0],[156.4,0.01],[152.6,0.09],[151.7,0.3],[150.8,0]];
+// gallery card: the logistic curve at the median slope, with the 37 measured results (Epoch ECI, RE Blind Hard %) in its bottom corner
+const AECI_PTS = [[175,11.14],[175,9.56],[172.9,7.13],[172.9,5.54],[172.9,3.68],[172,2.32],[172,2.2],[172,1.71],[172,1.0],[172,0.94],[172,0.86],[171.9,2.66],[171.6,6.32],[171.4,2.8],[169,1.6],[168.9,4.66],[168.3,3.41],[168.3,0.67],[168.1,0.54],[167.1,1.3],[166.3,6.74],[166.3,2.42],[166.3,1.85],[161.9,1.46],[161.7,0],[161.6,0.45],[160.9,0],[160.1,1.43],[159.8,0.09],[159.4,1.79],[159.2,0.94],[158.2,0.54],[158.1,0],[156.4,0.01],[152.6,0.09],[151.7,0.3],[150.8,0]];
 function aeciMiniCurve() {
-  const X = (c) => 10 + ((c - 145) / 90) * 220, Y = (p) => 80 - (p / 100) * 72, D = 192, a = 0.148;
+  const X = (c) => 10 + ((c - 145) / 90) * 220, Y = (p) => 80 - (p / 100) * 72, D = 194.9, a = 0.139;
   let path = '';
   for (let c = 145; c <= 235; c += 1.5) path += `${path ? 'L' : 'M'}${X(c).toFixed(1)} ${Y(100 / (1 + Math.exp(-a * (c - D)))).toFixed(1)}`;
-  return `<svg class="msc" viewBox="0 0 240 92" role="img" aria-label="A logistic curve rising from 0 to 100%, crossing 50% at the benchmark’s difficulty; all 26 measured models sit near 0% in the bottom-left corner">` +
+  return `<svg class="msc" viewBox="0 0 240 92" role="img" aria-label="A logistic curve rising from 0 to 100%, crossing 50% at the benchmark’s difficulty; all 37 measured results sit near 0% in the bottom-left corner">` +
     `<path d="M10 80H230" stroke="var(--track)" stroke-width="1.5"/><path d="M10 ${Y(50)}H230M${X(D).toFixed(1)} ${Y(50)}V80" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3"/>` +
     `<path d="${path}" fill="none" stroke="var(--azure)" stroke-width="2" stroke-linecap="round"/>` +
     AECI_PTS.map(([c, p]) => `<circle cx="${X(c).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="2.6" fill="var(--azure)" fill-opacity=".55"/>`).join('') +
     `<text x="230" y="${Y(50) + 12}" text-anchor="end" font-size="9" font-weight="700" fill="var(--ink-soft)">50% score = difficulty</text></svg>` +
-    '<p class="tnote">All 26 models score 7% or less, so the fit extrapolates</p>';
+    '<p class="tnote">All 37 results score 11.1% or less; the slope is fitted from them</p>';
+}
+function aeciMiniUpdate() {
+  return `<svg class="msc" viewBox="0 0 240 92" role="img" aria-label="The 14 December update adds 11 results, fits the slope, gives the unreleased Opus-Next and Sonnet-next ECI estimates 5-point error bars, weights the 11 v1.5.1 results at 0.75 confidence and weights the fit at 5%. The weighted median is 200.3 AECI.">` +
+    `<text x="8" y="18" font-size="9.5" font-weight="800" letter-spacing=".12em" fill="var(--ink-faint)">14 DECEMBER UPDATE</text>` +
+    `<text x="8" y="42" font-size="18" font-weight="800" fill="var(--ink)">26 → 37 results</text>` +
+    `<text x="8" y="60" font-size="11.5" font-weight="700" fill="var(--ink-soft)">borrowed slope → fitted</text>` +
+    `<text x="8" y="78" font-size="12" font-weight="700" fill="var(--ink-soft)">199.75 → 200.3 AECI</text></svg>` +
+    '<p class="tnote">37 results · 35 models · 1σ = 5 ECI</p>';
 }
 
 /* ---------- app state ---------- */
@@ -2224,8 +2236,8 @@ function render() {
   const isSlim = state.tab === 'overview' || state.tab === 'ledger' || state.tab === 'views' || state.tab === 'custom' || state.tab === 'models' || state.tab === 'profiles' || PAGE_KEYS.includes(state.tab);
   const sideCtrl = state.tab === 'method'
     ? `<div class="modes" role="group" aria-label="Jump to section"><button type="button" data-msec="re" class="${state.methodSec !== 'visuals' ? 'on' : ''}">Reverse-Evaluation</button><button type="button" data-msec="visuals" class="${state.methodSec === 'visuals' ? 'on' : ''}">Visuals</button></div>`
-    : state.tab === 'aeci'   // two images: the model filters do not apply, so the side holds the jump between them
-    ? `<div class="modes" role="group" aria-label="Jump to section">${[['estimate', 'Estimate'], ['method', 'Method']].map(([k, l]) => { const on = (state.aeciSec || 'estimate') === k; return `<button type="button" data-asec="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>`
+    : state.tab === 'aeci'   // three images: the model filters do not apply, so the side holds the jump between them
+    ? `<div class="modes" role="group" aria-label="Jump to section">${[['estimate', 'Estimate'], ['method', 'Method'], ['update', 'Update']].map(([k, l]) => { const on = (state.aeciSec || 'estimate') === k; return `<button type="button" data-asec="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>`
     : PAGE_KEYS.includes(state.tab) ? '' : `<button type="button" class="oswitch" role="switch" aria-checked="${state.openOnly}" data-open-only="${state.openOnly ? '0' : '1'}" title="Show only models whose weights are published"><span>Open weights only</span><span class="knob" aria-hidden="true"></span></button>` +
       `<button type="button" class="oswitch" role="switch" aria-checked="${state.hideUnrel}" data-hide-unrel="${state.hideUnrel ? '0' : '1'}" title="Hide results of unreleased models: test builds and stealth models, drawn striped"><span>Hide unreleased</span><span class="knob" aria-hidden="true"></span></button>`;
   $('#controls').className = `controls tb${isProf ? ' is-profiles' : ''}${isSlim ? ' is-slim' : ''}`;
@@ -2315,7 +2327,7 @@ function readHash() {
   if (tab === 'speed' && (a === 'min' || a === 'tps')) state.metric = a;
   if (tab === 'balance') state.reLog = a !== 'linear';
   if (tab === 'method') state.methodSec = (a === 're' || a === 'visuals') ? a : '';
-  if (tab === 'aeci') state.aeciSec = a === 'method' ? 'method' : '';                    // aeci[/method]
+  if (tab === 'aeci') state.aeciSec = ['method', 'update'].includes(a) ? a : '';          // aeci[/method] or aeci[/update]
   if (tab === 'custom') {   // custom/<weights in score order>/<fill gaps 0|1>/<max price>
     const ks = activeScoreKeys(), ws = String(a || '').split(',').map(Number);
     if (ws.length === ks.length && ws.every((v) => Number.isFinite(v) && v >= 0 && v <= CB_MAX)) state.cw = Object.fromEntries(ks.map((k, i) => [k, ws[i]]));
@@ -2455,7 +2467,7 @@ $('#controls').addEventListener('click', (e) => {
   const ds = b.dataset;
   if (ds.openMenu) { e.stopPropagation(); setMenu(!CS.open); return; }
   if (ds.msec) { state.methodSec = ds.msec; render(); return; }
-  if (ds.asec) { state.aeciSec = ds.asec === 'method' ? 'method' : ''; render(); return; }
+  if (ds.asec) { state.aeciSec = ['method', 'update'].includes(ds.asec) ? ds.asec : ''; render(); return; }
   if (ds.goto) { state.tab = ds.goto; render(); return; }
   if (ds.relog) { state.reLog = ds.relog === '1'; render(); return; }
   if (ds.scope) state.scope = ds.scope;

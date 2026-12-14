@@ -42,15 +42,15 @@ Unreleased models are early builds that are not publicly available. The [full le
 
 ## How hard is it? The AECI estimate
 
-AECI is the difficulty scale Anthropic uses to compare benchmarks, based on Epoch AI's Capabilities Index (ECI). I estimated where **RE Blind Hard**, the hardest published part of this benchmark, would sit on it: about **199.75 AECI**, above every benchmark Anthropic plotted.
+AECI is the difficulty scale Anthropic uses to compare benchmarks, based on Epoch AI's Capabilities Index (ECI). I estimated where **RE Blind Hard**, the hardest published part of this benchmark, would sit on it: about **200.3 AECI**, above every benchmark Anthropic plotted.
 
-[![Where RE Blind Hard would sit on Anthropic's AECI difficulty scale: about 199.75, above every plotted benchmark](assets/aeci-blind-hard.webp)](https://kodasdream.github.io/gamefeel-benchmark/#aeci)
+[![Where RE Blind Hard would sit on Anthropic's AECI difficulty scale: about 200.3, above every plotted benchmark](assets/aeci-blind-hard.webp)](https://kodasdream.github.io/gamefeel-benchmark/#aeci)
 
-- **Range:** the 90% range is wide, from 185 to 249. Blind Hard came out above the hardest plotted benchmark in 48% of the simulated fits.
-- **Method:** 26 models have both a Blind Hard score and an ECI. A curve is fitted to them 4,000 times to find the capability a model would need to score 50%, and the result is then shifted onto the AECI scale.
+- **Range:** the 90% range is wide, from 185 to 260. Blind Hard came out above the hardest plotted benchmark in 54% of the weighted simulated fits.
+- **Method:** 37 results from 35 models have both a Blind Hard score and an ECI. The slope and the difficulty are fitted together; the unreleased Opus-Next and Sonnet-next ECI estimates carry a 1σ error of 5 points, the 11 v1.5.1 results count at 0.75 confidence, and each of 4,000 draws is weighted at 5% of its likelihood. The result is then shifted onto the AECI scale.
 - **Status:** this is my own estimate. Neither Anthropic nor Epoch AI has published a value for this benchmark.
 
-Read the [blog post](https://kodasdream.github.io/personal/newsletter/re-blind-hard-on-the-aeci-scale/) for the full explanation, or see the [method chart](https://kodasdream.github.io/gamefeel-benchmark/#aeci/method).
+Read the [blog post](https://kodasdream.github.io/personal/newsletter/re-blind-hard-on-the-aeci-scale/) for the full explanation, or see the [method chart](https://kodasdream.github.io/gamefeel-benchmark/#aeci/method) and the [14 December update chart](https://kodasdream.github.io/gamefeel-benchmark/#aeci/update).
 
 ## How the benchmark works
 
