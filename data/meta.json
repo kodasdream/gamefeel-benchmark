@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14 14:31",
+  "updated": "2026-12-14 20:36",
   "entries": 96,
   "standard": "v1.5.3",
   "score_keys": [
@@ -192,16 +192,16 @@
     "scale": {
       "re_blind": 1.0,
       "re_blind_hard": 0.2608,
-      "re_assisted": 1.7649,
-      "re_assisted_hard": 0.581,
-      "re_released": 2.2242
+      "re_assisted": 1.7527,
+      "re_assisted_hard": 0.5776,
+      "re_released": 2.243
     },
     "pairs": {
       "re_blind": 47,
       "re_blind_hard": 47,
-      "re_assisted": 31,
-      "re_assisted_hard": 31,
-      "re_released": 25
+      "re_assisted": 32,
+      "re_assisted_hard": 32,
+      "re_released": 26
     },
     "legacy": 45,
     "v151_to_v152": {
