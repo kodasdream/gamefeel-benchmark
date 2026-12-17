@@ -21,9 +21,9 @@ Version v1.5.3, updated 2026-12-17. Each model is listed once, at its best effor
 |---|---|---|---|
 | 1 | Opus-Next (d38) (unreleased) | XHigh | 49.31 |
 | 2 | Gemini-4-Carbon | High | 47.54 |
-| 3 | Fable-5.2 | Max | 47.12 |
+| 3 | Fable-5.2 | Max | 47.11 |
 | 4 | Gemini-4-Neon | XHigh | 46.87 |
-| 5 | qoHawk (unreleased) | Max | 45.64 |
+| 5 | qoHawk (unreleased) | Max | 45.65 |
 
 **RE Blind Hard**
 
