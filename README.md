@@ -13,7 +13,7 @@ A 36-second video on what the benchmark tests and how it is scored. [Watch it on
 ## Current results
 
 <!-- results:start -->
-Version v1.5.3, updated 2026-12-17. Each model is listed once, at its best effort level.
+Version v1.5.3, updated 2026-12-18. Each model is listed once, at its best effort level.
 
 **Overall**
 
