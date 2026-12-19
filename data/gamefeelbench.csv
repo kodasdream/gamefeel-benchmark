@@ -99,4 +99,4 @@ Mistral 5 Nano Preview,Max,mistral,Mistral AI,0.09,api,,,,,,,,,,,0.02,0.99,,0.34
 Gemini-4-Helium,XHigh,google,Google DeepMind,0.62,,,,,,,,,,,,9.7,13.99,,10.8984,,,,,,,,,2.51,4.66,,,,,,2026-12-18,
 Opus-Next (d92),XHigh,anthropic,Anthropic,2.27,sub,,,,,,,,,,,19.32,,,26.7979,,,,,,,,,8.24,,,,,,,2026-12-12,yes
 Opus-Next (d92),Max,anthropic,Anthropic,5.53,sub,,,,,,,,,,,26.22,36.72,17.52,23.9369,,,,,,,,,9.56,15.76,,,,,,2026-12-12,yes
-Muse-Glimmer-1.5,Max,meta,Meta AI,,api,1M,,,,,,,,,,0.43,0.17,8.56,1.52385,,yes,,,,,,2026-12-18,0,0.03,,,,,,2026-12-19,
+Muse-Glimmer-1.5,Max,meta,Meta AI,0.15,api,1M,,,,,,,,,,0.43,0.17,8.56,1.52385,,yes,,,,,,2026-12-18,0,0.03,,,,,,2026-12-19,
