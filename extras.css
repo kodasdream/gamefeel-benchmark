@@ -620,3 +620,46 @@ html[data-theme="dark"] .pf-sets .chip.on { background: #e6e6e6; color: #1a1a1a;
   .gf-tray { bottom: 76px; }
   .gf-rv { grid-template-columns: minmax(0, 1fr) auto auto; } .gf-rv .pr { display: none; }
 }
+
+/* ---------- price and size charts: the singularityindex.xyz Pareto look (ppPlot in app.js) ----------
+   Rest state is drawn as attributes, so the exports look the same; hover and full screen live here. Lengths are figure
+   units (2.5 per CSS pixel, PP_K), so 4.5px here is SI's 1.8px. */
+.ppc .pp-node { cursor: pointer; outline: none; }
+.ppc .pp-ic { transform-box: view-box; transform-origin: 0px 0px; transition: transform 150ms cubic-bezier(.22, 1, .36, 1); }
+.ppc .pp-disc { transition: stroke 150ms ease, stroke-width 150ms ease; }
+.ppc .pp-lab { fill: var(--lc); transition: font-size 150ms cubic-bezier(.22, 1, .36, 1), fill 150ms ease, opacity 150ms ease, transform 150ms cubic-bezier(.22, 1, .36, 1); }
+.ppc .pp-hide { opacity: 0; pointer-events: none; }
+.ppc .pp-lead { transition: stroke 150ms ease, opacity 150ms ease; }
+.ppc .pp-on:is(:hover, :focus-visible, .is-active) .pp-ic { transform: scale(1.45); }
+.ppc .pp-off:is(:hover, :focus-visible, .is-active) .pp-ic { transform: scale(1.6); }
+.ppc .pp-node:is(:hover, :focus-visible, .is-active) .pp-disc { stroke: #141a29; stroke-width: 4.5px; }
+.ppc .pp-node:is(:hover, :focus-visible, .is-active) .pp-lab { opacity: 1; font-size: var(--fh); font-weight: 650; fill: var(--lch); stroke-width: 12.5px; transform: translate(var(--hx), var(--hy)); }
+.ppc .pp-node:is(:hover, :focus-visible, .is-active) .pp-lead { opacity: .9; stroke: #141a29; }
+.card.chart > svg.ppsvg { overflow: visible; }
+.card.chart.pp-card { overflow: clip; }   /* a safety net: nothing in the chart can widen the page */
+html[data-theme="dark"] #stage .ppc .pp-lab { fill: var(--lcd); }
+html[data-theme="dark"] #stage .ppc .pp-node:is(:hover, :focus-visible, .is-active) .pp-lab { fill: var(--lchd); }
+html[data-theme="dark"] #stage .ppc .pp-node:is(:hover, :focus-visible, .is-active) .pp-disc { stroke: #f0f0f0; }
+html[data-theme="dark"] #stage .ppc .pp-node:is(:hover, :focus-visible, .is-active) .pp-lead { stroke: #d6d6d6; }
+html[data-theme="dark"] #stage svg [stroke="#3d4450"] { stroke: #b9bfca; }
+html[data-theme="dark"] #stage svg [stroke="#dce0e7"] { stroke: #343434; }
+html[data-theme="dark"] #stage svg [fill="#566178"] { fill: #9d9d9d; }
+html[data-theme="dark"] #stage svg [stroke="#8c97a8"] { stroke: #707070; }
+/* the header's buttons: Fullscreen (price and size charts) beside Embed top 5 */
+.chead-acts { position: absolute; top: 2px; right: 0; display: flex; gap: 8px; }
+.chead-acts .chead-act { position: static; }
+.chead .chead-act.pp-fs svg { display: block; width: 14px; height: 14px; margin: 0; }
+.chead .chead-act.pp-fs b { font-weight: 800; }
+.chead:has(.chead-act + .chead-act) h2 { padding-right: 300px; }
+@media (max-width: 700px) {   /* a phone: the full screen switch is an icon; with Embed beside it the two sit on a row above the title */
+  .chead .chead-act.pp-fs { padding: 0 9px; }
+  .chead .chead-act.pp-fs b { display: none; }
+  .chead-acts:has(.chead-act + .chead-act) { position: static; justify-content: flex-end; margin: 0 0 8px; }
+  .chead:has(.chead-act + .chead-act) h2 { padding-right: 0; }
+  .chead:has(.chead-act.pp-fs):not(:has(.chead-act + .chead-act)) h2 { padding-right: 48px; }
+}
+/* full screen: the toolbar and the chart cover the window, the chart fills the height left (ppFit) */
+body.pp-full { overflow: hidden; }
+body.pp-full .main { position: fixed; inset: 0; z-index: 900; background: var(--bg); overflow-x: hidden; overflow-y: auto; }
+body.pp-full .stage { padding-bottom: 12px; }
+body.pp-full .tip { z-index: 1000; }

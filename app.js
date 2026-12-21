@@ -770,7 +770,7 @@ function reBlindHardHumanFig(hidden = NONE) {
   });
 }
 
-/* ---------- figure: price to performance (log price vs score) ---------- */
+/* ---------- the pareto frontier and text widths (price and size charts) ---------- */
 function paretoFront(rows, scope) {
   const sorted = [...rows].sort((a, b) => a.px - b.px || scoreOf(b, scope) - scoreOf(a, scope));
   const front = [];
@@ -786,143 +786,210 @@ const textW = (t, size, weight) => {
   _measure.font = `${weight} ${size}px "Ubuntu Sans", "Segoe UI", system-ui, sans-serif`;
   return _measure.measureText(t).width;
 };
-/* Places each point label where it displaces least: nearest slot above or below the dot, on either side.
-   A label must stay inside the plot and clear of every other label, dot and icon. */
-const LABEL_STATS = { fallback: 0 };   // labels that found no clear slot (checked by the test run)
-function placeLabels(pts, T, B, WP, obstacles = pts) {   // obstacles: every dot a label must keep clear of (default: the labelled ones)
-  const R = WP - 80, placed = [];
-  const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-  const dots = obstacles.map((p) => (p.x0 != null ? p : { x0: p.x - 38, x1: p.x + 38, y0: p.y - 38, y1: p.y + 38 }));   // a ready box (e.g. a line) is used as is
-  const boxFor = (p, right, ly) => {   // the lab logo sits in the point, so the label is text only
-    const textX = right ? p.x + 46 : p.x - 46;
-    const x0 = right ? textX : textX - p.w, x1 = right ? textX + p.w : textX;
-    return { iconX: right ? textX - 26 : textX + 6, textX, anchor: right ? 'start' : 'end', x0, x1, y: ly, y0: ly - 25, y1: ly + 10 };
+/* ---------- figures: price to performance and size to performance ----------
+   Both charts use the look of the singularityindex.xyz Pareto charts (paretoPlot in its pareto.js, restyled there on 19 Dec 2026):
+   a frontier model is a disc in its lab colour with the lab logo in white and its name in a darker shade of that colour,
+   every other model is a smaller disc of the same kind, the frontier is one dark gray line, and hover enlarges a point and its name.
+   Sizes are SI's CSS pixel sizes times PP_K figure units. On the site the canvas is the chart's own width times PP_K, so every mark
+   keeps SI's pixel size at any width; the exports keep the fixed 3400-unit canvas, which reads like a 1360 px wide chart. */
+const PP_K = 2.5;
+const PP_LINE = '#3d4450';   // the frontier line and its legend swatch (SI)
+const PP_TICK = '#566178';   // tick and axis text (SI)
+const PP_TILES = new Set(['xiaomi', 'moonshot']);   // logos that are a solid tile (over half opaque at 64 px, the same two SI lists): kept in colour on a white inner disc
+const PP_EXPORT = { W: WP, compact: false, full: false, export: true };   // 3400 x 1700 (2:1, the user's ratio, 2026-10-12), taller only for extra note lines
+let PP_BOX = null;   // the site chart's measured width and, in full screen, the height it may fill (CSS px); ppFit keeps it current
+const ppView = () => state.tab === 'explorer' && (state.mode === 'p2p' || state.mode === 'size');
+function ppLayout() {
+  const w = PP_BOX ? PP_BOX.w : Math.max(300, ($('#stage') ? $('#stage').clientWidth : 1240) - 70);
+  const compact = w < 560, full = !!state.ppFull;
+  return { W: Math.round(w * PP_K), plotPx: compact ? 400 : 450, compact, full, fitPx: full && PP_BOX ? PP_BOX.h : null };
+}
+function ppSizes(lay) {
+  const c = lay.compact, f = lay.full, k = PP_K;
+  return {
+    iconR: (c ? 11.5 : f ? 16 : 15) * k, img: (c ? 14.5 : f ? 20 : 19) * k,
+    dotR: (c ? 6.5 : f ? 9 : 8.5) * k, dotImg: (c ? 8 : f ? 11.5 : 11) * k,
+    font: (c ? 11.5 : 13.5) * k, fontH: (c ? 13.5 : 18.5) * k, tick: (c ? 11 : 12) * k,
   };
-  [...pts].sort((a, b) => a.y - b.y).forEach((p) => {
-    const sides = p.x + 100 + p.w <= R + 60 ? [true, false] : [false, true];
+}
+const ppShade = (hex, f) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+// the lab logo inside a disc of radius r centred on 0,0: white, or for a tile logo in its colour on a white inner disc
+function ppLogo(d, r, img) {
+  const ic = ICONS[d.icon] || ICONS.unknown, f = (v) => v.toFixed(1);
+  if (PP_TILES.has(d.icon)) {
+    const ir = r * 0.8, s = ir * 1.48;
+    return `<circle r="${f(ir)}" fill="#fefefe"/><svg x="${f(-s / 2)}" y="${f(-s / 2)}" width="${f(s)}" height="${f(s)}" viewBox="${ic.vb}" color="${d.tint0 || d.tint}" fill="currentColor">${ic.inner}</svg>`;
+  }
+  return `<svg x="${f(-img / 2)}" y="${f(-img / 2)}" width="${f(img)}" height="${f(img)}" viewBox="${ic.vb}" color="#ffffff" fill="currentColor">${ic.inner}</svg>`;
+}
+const ppStep = (span, n) => { const raw = span / n, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw - 1e-9); };
+// does the segment (ax,ay)-(bx,by) cross the box? (Liang-Barsky clipping)
+function ppSegHits(ax, ay, bx, by, b) {
+  let t0 = 0, t1 = 1;
+  const dx = bx - ax, dy = by - ay;
+  for (const [p, q] of [[-dx, ax - b.x0], [dx, b.x1 - ax], [-dy, ay - b.y0], [dy, b.y1 - ay]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return true;
+}
+const LABEL_STATS = { fallback: 0, last: null };   // labels with no clear slot (checked by the test run); last = the latest chart's counts
+/* The chart: axes, frontier, points and labels. o.pts: { d, x (price or size), sc }; o.front: the frontier rows (a Set).
+   Only the frontier is named, unless o.labelAll (the size chart, which has few points). */
+function ppPlot(o) {
+  const k = PP_K, z = ppSizes(o.lay), f1 = (v) => v.toFixed(1);
+  const { W, T, B, X0, XR } = o, L = X0 + 48 * k, R = W - XR - 28 * k;
+  // x: log price (or size), padded so the outermost discs clear both ends of the axis
+  let lo = Math.log10(Math.min(...o.pts.map((p) => p.x))), hi = Math.log10(Math.max(...o.pts.map((p) => p.x)));
+  if (hi - lo < 0.3) { lo -= 0.15; hi += 0.15; }
+  const pad = z.iconR + 8 * k;
+  const X = (v) => L + pad + ((Math.log10(v) - lo) / (hi - lo)) * (R - L - 2 * pad);
+  // y: steps of 5 points while the scores span 50 or less, else 10 (the user's rule, 2026-10-12); a narrow span or a phone takes
+  // round steps for about five or four intervals; the outer points may sit on the end lines
+  const ys = o.pts.map((p) => p.sc), yMin = Math.min(...ys), yMax = Math.max(...ys), span = yMax - yMin || 1;
+  const step = o.lay.compact ? ppStep(span, 4) : span < 15 ? ppStep(span, 5) : span <= 45 ? 5 : 10;
+  let y0 = Math.floor(yMin / step) * step, y1 = Math.ceil(yMax / step) * step;
+  if (y1 === y0) y1 = y0 + step;
+  const Y = (v) => B - ((v - y0) / (y1 - y0)) * (B - T);
+  const pts = o.pts.map((p) => ({ ...p, cx: X(p.x), cy: Y(p.sc), on: o.front.has(p.d) }));
+  const rOf = (p) => (p.on ? z.iconR : z.dotR);
+
+  let s = '';
+  for (let i = 0, v = y0; v <= y1 + step / 1e6; i++, v = y0 + i * step) {
+    const y = Y(v);
+    s += `<path d="M${f1(L)} ${f1(y)}H${f1(R)}" stroke="#dce0e7" stroke-width="${k}"/>`;
+    s += `<text x="${f1(L - 8 * k)}" y="${f1(y + 4 * k)}" font-size="${z.tick}" text-anchor="end" fill="${PP_TICK}">${+v.toFixed(2)}</text>`;
+  }
+  let lastX = -Infinity;
+  for (const t of o.xTicks) {
+    const x = X(t);
+    if (x < L - 1 || x > R + 1 || x - lastX < (o.lay.compact ? 48 : 54) * k) continue;
+    s += `<text x="${f1(x)}" y="${f1(B + 27 * k)}" font-size="${z.tick}" text-anchor="middle" fill="${PP_TICK}">${esc(o.xFmt(t))}</text>`;
+    lastX = x;
+  }
+  const ty = T - 20 * k, lw = textW('Frontier', 13 * k, 500);
+  s += `<text x="${X0}" y="${f1(ty)}" font-size="${f1(13.5 * k)}" font-weight="700" fill="${C.ink}">${esc(o.yTitle)}</text>`;
+  s += `<path d="M${f1(R - lw - 26 * k)} ${f1(ty - 4.5 * k)}h${f1(18 * k)}" stroke="${PP_LINE}" stroke-width="${2 * k}"/><text x="${f1(R)}" y="${f1(ty)}" font-size="${f1(13 * k)}" text-anchor="end" fill="${PP_TICK}">Frontier</text>`;
+  s += `<text x="${f1((L + R) / 2)}" y="${f1(B + 50 * k)}" font-size="${f1(13 * k)}" text-anchor="middle" fill="${PP_TICK}">${esc(o.xTitle)}</text>`;
+
+  // one model at several efforts: a dotted line in its lab colour joins them
+  const fam = {};
+  pts.forEach((p) => { (fam[p.d.model] = fam[p.d.model] || []).push(p); });
+  Object.values(fam).forEach((g) => {
+    if (g.length < 2) return;
+    const seq = [...g].sort((a, b) => a.cx - b.cx);
+    s += `<path d="${seq.map((p, i) => (i ? 'L' : 'M') + f1(p.cx) + ' ' + f1(p.cy)).join('')}" fill="none" stroke="${g[0].d.tint}" stroke-opacity=".55" stroke-width="${1.5 * k}" stroke-dasharray="${f1(0.4 * k)} ${f1(5 * k)}" stroke-linecap="round"/>`;
+  });
+  // the pareto frontier: straight segments between the non-dominated points, in log price
+  const fr = pts.filter((p) => p.on).sort((a, b) => a.cx - b.cx);
+  if (fr.length > 1) s += `<path d="${fr.map((p, i) => (i ? 'L' : 'M') + f1(p.cx) + ' ' + f1(p.cy)).join('')}" fill="none" stroke="${PP_LINE}" stroke-width="${2 * k}" stroke-linejoin="round"/>`;
+
+  // labels: each takes the free slot it displaces least, preferring above-left of a rising frontier (SI's order), and never
+  // covers another label, a disc or a warning mark; the frontier line is avoided too where there is any other room
+  const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const discs = pts.map((p) => { const r = rOf(p) + 2 * k; return { x0: p.cx - r, x1: p.cx + r, y0: p.cy - r - (isWarn(p.d) ? 13 * k : 0), y1: p.cy + r }; });
+  // the axis title and the legend above the plot are kept clear too; the rest of that row is free for names
+  discs.push({ x0: X0, x1: X0 + textW(o.yTitle, 13.5 * k, 700) + 4 * k, y0: ty - 12 * k, y1: ty + 4 * k }, { x0: R - lw - 28 * k, x1: R + 2 * k, y0: ty - 12 * k, y1: ty + 4 * k });
+  const segs = fr.slice(1).map((p, i) => [fr[i].cx, fr[i].cy, p.cx, p.cy]);
+  const placed = [], stats = { labels: 0, crowded: 0, onLine: 0, hidden: 0 };
+  pts.filter((p) => p.on || o.labelAll).sort((a, b) => a.cx - b.cx).forEach((p) => {
+    const parts = o.label(p.d, p.sc), w = textW(parts.main + parts.extra, z.font, 500) + 2 * k;
+    const wh = textW(parts.main + parts.extra, z.fontH, 650) * 1.03 + 6 * k;   // the hovered name: larger, bolder, nudged 6px outward   // (on a phone the name only; the score is in the tap tooltip)
+    const b = rOf(p) / k + 5, nearL = p.cx < L + 90 * k, nearR = p.cx > R - 90 * k;
+    const cand = [
+      ...(nearL ? [[b, -6, 'start'], [b, 12, 'start']] : []),
+      ...(nearR ? [[-b, -3, 'end'], [-b, 14, 'end']] : []),
+      [-b, -5, 'end'], [b, 11, 'start'], [-b, 11, 'end'], [b, -6, 'start'],
+      [-b, -19, 'end'], [b, 25, 'start'], [-b - 6, -33, 'end'], [b + 6, 38, 'start'],
+      [-b - 10, -48, 'end'], [b + 10, 52, 'start'], [-b - 14, -64, 'end'], [b + 14, 68, 'start'],
+      [0, -b - 5, 'middle'], [0, b + 14, 'middle'], [0, -b - 21, 'middle'], [0, b + 30, 'middle'],   // centred: a long name that fits nowhere else
+    ];
+    for (let j = 1; j <= 8; j++) { const dy = 68 + 16 * j; cand.push([-b - 14, -dy, 'end'], [b + 14, dy, 'start'], [b + 14, -dy, 'start'], [-b - 14, dy, 'end']); }
+    if (o.lay.compact) cand.splice(0, cand.length, ...cand.filter(([, dy]) => Math.abs(dy) <= 68));   // a phone keeps to SI's own slots, near the point; a name with no room shows on tap
     let best = null;
-    for (let k = 0; k <= 40 && !best; k++) {
-      for (const dy of k === 0 ? [0] : [32 * k, -32 * k]) {
-        for (const right of sides) {
-          const ly = p.y + dy;
-          if (ly < T + 16 || ly > B - 16) continue;
-          const box = boxFor(p, right, ly);
-          if (box.x0 < 40 || box.x1 > WP - 30) continue;
-          if (placed.some((q) => hits(q, box))) continue;   // label boxes are 31 units tall
-          if (dots.some((d) => hits(d, box))) continue;
-          best = box;
-          break;
-        }
-        if (best) break;
+    for (const [dx, dy, anchor] of cand) {
+      const ax = p.cx + dx * k, by = p.cy + dy * k;
+      const x0 = anchor === 'end' ? ax - w : anchor === 'middle' ? ax - w / 2 : ax;
+      const box = { x0: x0 - 2 * k, x1: x0 + w + 2 * k, y0: by - z.font * 0.78 - 2 * k, y1: by + z.font * 0.24 + 2 * k };
+      let pen = Math.hypot(dx, dy) * 0.12;
+      // outside the plot costs most, and more the further out, so even a name hidden for lack of room stays inside the chart
+      const out = Math.max(0, L - 2 * k - box.x0) + Math.max(0, box.x1 - (W - XR - 2 * k)) + Math.max(0, T - 32 * k - box.y0) + Math.max(0, box.y1 - (B + 12 * k));
+      const gw = wh, gx0 = anchor === 'end' ? ax - gw : anchor === 'middle' ? ax - gw / 2 : ax;
+      const gout = Math.max(0, X0 - gx0) + Math.max(0, gx0 + gw - (W - XR));   // it must still fit inside the chart
+      if (out || gout) pen += 1000 + out + gout;
+      if (discs.some((q) => hit(q, box)) || placed.some((q) => hit(q, box))) pen += 300;
+      if (segs.some(([a1, a2, b1, b2]) => ppSegHits(a1, a2, b1, b2, box))) pen += 60;
+      if (!best || pen < best.pen) best = { dx: dx * k, dy: dy * k, anchor, box, pen };
+    }
+    const crowded = best.pen >= 300, hide = crowded && !o.lay.export;   // on the site a name with no room is hidden; it shows on hover or tap (as on SI)
+    stats.labels++; if (crowded) { stats.crowded++; if (!o.lay.compact) LABEL_STATS.fallback++; } else if (best.pen >= 60) stats.onLine++;   // fallback: a wide chart that had to hide or crowd a name
+    if (hide) stats.hidden++; else placed.push(best.box);
+    p.lab = { ...best, parts, hide };
+  });
+  LABEL_STATS.last = stats;
+
+  // points: every other model first, the frontier on top; a hovered point comes to the front (ppHover)
+  const node = (p) => {
+    const d = p.d, r = rOf(p), lab = p.lab, base = d.tint0 || d.tint;
+    const hx = !lab ? 0 : lab.anchor === 'end' ? -6 * k : lab.anchor === 'start' ? 6 * k : 0, hy = !lab ? 0 : lab.dy < 0 ? -3 * k : 3 * k;
+    let g = `<g class="pp-node ${p.on ? 'pp-on' : 'pp-off'}" data-m="${esc(d.id)}" data-tip="${esc(o.tip(d, p.sc))}" transform="translate(${f1(p.cx)},${f1(p.cy)})" style="--lc:${ppShade(base, 0.6)};--lch:${ppShade(base, 0.45)};--lcd:${lighten(base, 0.4)};--lchd:${lighten(base, 0.6)};--hx:${hx}px;--hy:${hy}px">`;
+    if (lab) {
+      const dist = Math.hypot(lab.dx, lab.dy);
+      if (dist > 22 * k && lab.anchor !== 'middle') {   // a name centred right above or below its point needs no leader
+        const ux = lab.dx / dist, uy = (lab.dy - 3 * k) / dist;
+        g += `<line class="pp-lead${lab.hide ? ' pp-hide' : ''}" x1="${f1(ux * (r + k))}" y1="${f1(uy * (r + k))}" x2="${f1(lab.dx * 0.86)}" y2="${f1(lab.dy - 3 * k)}" stroke="#8c97a8" stroke-width="${f1(0.9 * k)}" opacity=".55"/>`;
       }
     }
-    if (!best) { best = boxFor(p, sides[0], p.y); LABEL_STATS.fallback++; }   // no free slot: stay beside the dot
-    // Only the label's slot is stored on the point. p.y stays the point's own score position,
-    // so the dot is never moved to the label's height.
-    p.iconX = best.iconX; p.textX = best.textX; p.anchor = best.anchor; p.ly = best.y;
-    placed.push(best);
-  });
-  return pts;
+    g += `<g class="pp-ic"><circle class="pp-disc" r="${f1(r)}" fill="${d.tint}" stroke="#ffffff" stroke-width="${f1((p.on ? 1.5 : 1.2) * k)}"/>${ppLogo(d, r, p.on ? z.img : z.dotImg)}</g>`;
+    if (isWarn(d)) g += warnSvg(0, -r - 2 * k, 11 * k);
+    if (lab) g += `<text class="pp-lab${lab.hide ? ' pp-hide' : ''}" x="${f1(lab.dx)}" y="${f1(lab.dy)}" text-anchor="${lab.anchor}" font-size="${f1(z.font)}" font-weight="500" fill="${ppShade(base, 0.6)}" stroke="#ffffff" stroke-width="${f1(3.2 * k)}" stroke-linejoin="round" paint-order="stroke">${esc(lab.parts.main)}<tspan fill-opacity=".72">${esc(lab.parts.extra)}</tspan></text>`;
+    return g + '</g>';
+  };
+  const order = [...pts].sort((a, b) => (a.on - b.on) || (!!a.lab - !!b.lab));
+  s += `<g class="pp-pts">${order.map(node).join('')}</g>`;
+  return s;
 }
-function ppFig(scope, hidden) {
-  const L = 170, R = WP - 80, T = TOP + 30;
+/* The whole figure: the title block (shown as the chart header on the site, drawn in the exports), the chart, then the notes. */
+function ppFigure(o) {
+  const lay = o.lay, k = PP_K, W = lay.W, exp = !!lay.export, X0 = exp ? 64 : 0, XR = exp ? 64 : 0;
+  const y0 = 188 + 36 * o.lines.length - 6;   // where the site crops the title block off (frame() sets FRAME_INFO.y to this)
+  const T = y0 + (exp ? 100 : 46 * k);
+  const z = ppSizes(lay);
+  const noteLines = o.notes.flatMap((t) => wrapText(t, z.tick, 500, (W - X0 - XR) * 0.95));   // SVG text runs about 2% wider than the canvas measure
+  const under = (noteLines.length ? 76 : 60) * k + noteLines.length * 17 * k;   // the price ticks, the axis title and the notes under the plot
+  const B = exp ? 1700 - 40 - 93 * k : lay.fitPx ? Math.max(T + 360 * k, y0 + lay.fitPx * k - under - 4 * k) : T + lay.plotPx * k;
+  const H = Math.round(exp ? Math.max(1700, B + under + 40) : B + under + 4 * k);
+  let s = `<g class="ppc" style="--fh:${z.fontH}px">` + ppPlot({ ...o, W, T, B, X0, XR });
+  noteLines.forEach((t, i) => { s += `<text x="${X0}" y="${(B + 80 * k + i * 17 * k).toFixed(1)}" font-size="${z.tick}" font-weight="500" fill="${C.soft}">${esc(t)}</text>`; });
+  s += '</g>';
+  return { W, H, body: frame(W, H, o.title, o.lines) + s, wide: true, pp: true };
+}
+const ppLabel = (d, extra, lay) => ({ main: d.effort ? `${d.model} · ${d.effort}` : d.model, extra: lay.compact ? '' : `\u2002${extra}` });
+/* figure: price to performance (log price vs score) */
+function ppFig(scope, hidden, lay = PP_EXPORT) {
   const title = `${figTitle(scope)} · PRICE TO PERFORMANCE`;
   const lines = [
     'Price per task against score, log scale. Up and to the left is cheaper and higher.',
-    'Blue ring and line: pareto frontier, named; no model beats it on both price and score. Dotted = effort levels.',
+    'Line and large discs: the pareto frontier, named; no model beats it on both price and score. Small discs: every other model, named on hover. Dotted: one model at several efforts.',
   ];
   if (scope === 're') lines.push(reContextLine());
   const rows = DATA.filter((d) => !hidden.has(d.id) && scoreOf(d, scope) != null && d.price != null);
   const unpriced = DATA.filter((d) => !hidden.has(d.id) && scoreOf(d, scope) != null && d.price == null);
-  if (!rows.length) return { W: WP, H: 600, body: frame(WP, 600, title, lines) + emptyNote(WP, 360, 'No model is shown for this view.') };
-
-  const front = paretoFront(rows, scope);
+  if (!rows.length) return { W: lay.W, H: 600, body: frame(lay.W, 600, title, lines) + emptyNote(lay.W, 360, 'No model is shown for this view.') };
   const notes = [];
   if (unpriced.length) notes.push(`Not shown, no price given: ${namesOf(unpriced)}.`);
   const noted = scope === 're' ? rows.filter((d) => d.reNote) : [];
   if (noted.length) notes.push(reFootnote(noted));
-  const noteLines = notes.flatMap((t) => wrapText(t, 22, 600, WP - 128));
-  const B = 1530, H = 1700 + 36 * Math.max(0, noteLines.length - 1);
-  const ys = rows.map((d) => scoreOf(d, scope));
-  const x0 = Math.min(...rows.map((d) => d.px)) / 1.8, x1 = Math.max(...rows.map((d) => d.px)) * 1.8;
-  // score axis fitted to the data in steps of 5: the points get the height, not empty space
-  const y0 = Math.max(0, Math.floor((Math.min(...ys) - 6) / 5) * 5);
-  const y1 = Math.min(100, Math.max(y0 + 20, Math.ceil((Math.max(...ys) + 4) / 5) * 5));
-  const yStep = y1 - y0 <= 50 ? 5 : 10;
-  const X = (v) => L + ((Math.log10(v) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0))) * (R - L);
-  const Y = (v) => B - ((v - y0) / (y1 - y0)) * (B - T);
-  let s = '';
-
-  // axes and grid
-  s += `<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
-  s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
-  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
-    s += `<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="${C.ink}" stroke-opacity=".06" stroke-width="2"/>`;
-    s += `<text x="${L - 18}" y="${(Y(v) + 8).toFixed(1)}" font-size="22" font-weight="700" text-anchor="end" fill="${C.soft}">${v}</text>`;
-  }
-  for (const t of [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5]) {
-    if (t < x0 || t > x1) continue;
-    s += `<line x1="${X(t).toFixed(1)}" y1="${B}" x2="${X(t).toFixed(1)}" y2="${B + 10}" stroke="${C.ink}" stroke-opacity=".3" stroke-width="2"/>`;
-    s += `<text x="${X(t).toFixed(1)}" y="${B + 42}" font-size="22" font-weight="700" text-anchor="middle" fill="${C.soft}">$${t}</text>`;
-  }
-  s += `<text x="${(L + R) / 2}" y="${B + 86}" font-size="22" font-weight="600" text-anchor="middle" fill="${C.soft}">price per task (log scale) · free models are drawn at $0.02</text>`;
-  s += `<text x="34" y="${(T + B) / 2}" font-size="22" font-weight="600" text-anchor="middle" fill="${C.soft}" transform="rotate(-90 34 ${(T + B) / 2})">score (out of 100)</text>`;
-
-  // pareto frontier: straight segments between the non-dominated points, then flat at the best score to the
-  // right edge, since paying more past the best model buys no higher score
-  const fpath = front.map((d) => [X(d.px), Y(scoreOf(d, scope))]);
-  if (fpath.length && fpath[fpath.length - 1][0] < R - 1) fpath.push([R, fpath[fpath.length - 1][1]]);
-  if (fpath.length > 1) {
-    s += valueBand(fpath, B);
-    s += `<path d="${fpath.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join('')}" fill="none" stroke="${C.azure}" stroke-width="6" stroke-linejoin="round" opacity=".85"/>`;
-  }
-  // same model at several effort levels: a dotted line joins them
-  const fam = {};
-  rows.forEach((d) => { (fam[d.model] = fam[d.model] || []).push(d); });
-  Object.values(fam).forEach((g) => {
-    if (g.length < 2) return;
-    const seq = [...g].sort((a, b) => a.px - b.px);
-    s += `<path d="${seq.map((d, i) => (i ? 'L' : 'M') + X(d.px).toFixed(1) + ' ' + Y(scoreOf(d, scope)).toFixed(1)).join('')}" fill="none" stroke="${g[0].tint}" stroke-opacity=".6" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`;
+  if (lay.compact) notes.push('Free models are drawn at $0.02.');   // a phone has no room for it in the axis title
+  return ppFigure({
+    title, lines, lay, notes, front: new Set(paretoFront(rows, scope)),
+    pts: rows.map((d) => ({ d, x: d.px, sc: scoreOf(d, scope) })),
+    xTicks: [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], xFmt: (t) => `$${t}`,
+    xTitle: lay.compact ? 'Price per task · log scale' : 'Price per task · log scale · free models are drawn at $0.02', yTitle: 'Score (out of 100)',
+    label: (d, sc) => ppLabel(d, fmtScope(scope, sc), lay),
+    tip: (d, sc) => `${d.model} · ${d.effort} · ${priceText(d)} · score ${fmtScope(scope, sc)}`,
   });
-
-  // every model is a dot with its lab logo; only the pareto frontier is named (the rest name themselves on hover)
-  const all = rows.map((d) => {
-    const sc = scoreOf(d, scope), text = `${d.model} (${d.effort})  ${fmtScope(scope, sc)}`;
-    return { d, x: X(d.px), y: Y(sc), sc, text, w: textW(text, 28, 800) + 6 };
-  });
-  // the flat end of the frontier is kept clear of labels too, so no name sits on the line
-  const flat = fpath.length > 1 && fpath[fpath.length - 1][0] === R ? [{ x0: fpath[fpath.length - 2][0] + 38, x1: R, y0: fpath[fpath.length - 1][1] - 8, y1: fpath[fpath.length - 1][1] + 8 }] : [];
-  const pts = placeLabels(all.filter((p) => front.includes(p.d)), T, B, WP, [...all, ...flat]);
-  all.forEach((p) => {
-    const d = p.d;
-    s += `<g data-m="${esc(d.id)}" data-tip="${esc(`${d.model} · ${d.effort} · ${priceText(d)} · score ${fmtScope(scope, p.sc)}`)}">`;
-    if (p.ly != null && Math.abs(p.ly - p.y) > 18) s += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.iconX + 20}" y2="${p.ly}" stroke="${C.faint}" stroke-width="2"/>`;
-    s += logoPoint(d, p.x, p.y, front.includes(d));
-    if (isWarn(d)) s += warnSvg(p.x, p.y - 40, 30);
-    s += `</g>`;
-  });
-  pts.forEach((p) => {   // labels after every point, so no disc covers a label
-    const d = p.d;
-    s += `<g data-m="${esc(d.id)}"><text x="${p.textX}" y="${p.ly + 10}" font-size="28" font-weight="800" text-anchor="${p.anchor}" fill="${C.ink}" stroke="#ffffff" stroke-width="7" paint-order="stroke">${esc(d.model)} <tspan font-weight="600" fill="${C.soft}">(${esc(d.effort)})</tspan> <tspan font-weight="700" fill="${C.soft}">${fmtScore(p.sc)}</tspan></text></g>`;
-  });
-  noteLines.forEach((t, i) => { s += `<text x="64" y="${B + 130 + 36 * i}" font-size="22" font-weight="600" fill="${C.soft}">${esc(t)}</text>`; });
-  return { W: WP, H, body: frame(WP, H, title, lines) + s, wide: true };
-}
-
-// a point on the price and size charts: the lab logo in a white disc ringed in the lab colour; on the frontier an azure ring around it
-function logoPoint(d, x, y, onFront) {
-  let s = '';
-  if (onFront) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="35" fill="none" stroke="${C.azure}" stroke-width="5"/>`;
-  s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="27" fill="#ffffff" stroke="${d.tint}" stroke-width="4"/>`;
-  s += iconSvg(d, (x - 16).toFixed(1), (y - 16).toFixed(1), 32);
-  return s;
-}
-// the value band: the area under the frontier, shaded from the line and fading out toward the axis
-function valueBand(path, B) {
-  if (path.length < 2) return '';
-  const id = `vband${++HATCH_N}`;
-  const d = `M${path[0][0].toFixed(1)} ${B}` + path.map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join('') + `L${path[path.length - 1][0].toFixed(1)} ${B}Z`;
-  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.azure}" stop-opacity=".16"/><stop offset=".7" stop-color="${C.azure}" stop-opacity="0"/></linearGradient></defs><path d="${d}" fill="url(#${id})"/>`;
 }
 
 // splits a footnote into lines no wider than maxW, measured in the figure's own units
@@ -937,75 +1004,29 @@ function wrapText(t, size, weight, maxW) {
   return out;
 }
 
-/* ---------- figure: size to performance (log model size vs score; open-weight models with a size only) ---------- */
-function sizeFig(scope, hidden) {
+/* figure: size to performance (log model size vs score; open-weight models with a size only). Few points, so every one is named. */
+function sizeFig(scope, hidden, lay = PP_EXPORT) {
   const title = `${figTitle(scope)} · SIZE TO PERFORMANCE`;
   const lines = [
     'Model size against score, log scale. Up and to the left is smaller and higher.',
-    'Open-weight models with a recorded size only. Blue ring and line: pareto frontier, no model on it is both smaller and higher.',
+    'Open-weight models with a recorded size only. Line and large discs: the pareto frontier, no model on it is both smaller and higher.',
   ];
   if (scope === 're') lines.push(reContextLine());
   const shown = DATA.filter((d) => !hidden.has(d.id) && d.openWeights && d.size != null && scoreOf(d, scope) != null);
-  if (!shown.length) return { W: WP, H: 600, body: frame(WP, 600, title, lines) + emptyNote(WP, 360, 'No open-weight model with a size is shown for this view.') };
+  if (!shown.length) return { W: lay.W, H: 600, body: frame(lay.W, 600, title, lines) + emptyNote(lay.W, 360, 'No open-weight model with a size is shown for this view.') };
   const rows = shown.map((d) => ({ ...d, px: d.size }));     // paretoFront reads px as the cost; here the cost is the size
-  const front = paretoFront(rows, scope);
-
   // footnotes: the sizes with their quantization and what is still missing
   const notes = [`Sizes: ${rows.map((d) => `${d.model} ${d.size} GB${d.sizeBasis ? ` (${d.sizeBasis})` : ''}`).join('; ')}.`];
   const unsized = [...new Set(DATA.filter((d) => !hidden.has(d.id) && d.openWeights && d.size == null).map((d) => d.model))];
   if (unsized.length) notes.push(`Not shown, open weights but no size yet: ${unsized.join(', ')}.`);
-  const noteLines = notes.flatMap((t) => wrapText(t, 22, 600, WP - 128));
-  const B = 1530, H = B + 170 + 36 * noteLines.length, T = TOP + 30, L = 170, R = WP - 80;
-  const xs = rows.map((d) => d.size), ys = rows.map((d) => scoreOf(d, scope));
-  const x0 = Math.min(...xs) / 1.8, x1 = Math.max(...xs) * 1.8;
-  // score axis fitted to the data in steps of 5, as in the price chart
-  const y0 = Math.max(0, Math.floor((Math.min(...ys) - 6) / 5) * 5);
-  const y1 = Math.min(100, Math.max(y0 + 20, Math.ceil((Math.max(...ys) + 4) / 5) * 5));
-  const yStep = y1 - y0 <= 50 ? 5 : 10;
-  const X = (v) => L + ((Math.log10(v) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0))) * (R - L);
-  const Y = (v) => B - ((v - y0) / (y1 - y0)) * (B - T);
-  let s = '';
-
-  // axes and grid
-  s += `<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
-  s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="${C.ink}" stroke-opacity=".2" stroke-width="2"/>`;
-  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
-    s += `<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="${C.ink}" stroke-opacity=".06" stroke-width="2"/>`;
-    s += `<text x="${L - 18}" y="${(Y(v) + 8).toFixed(1)}" font-size="22" font-weight="700" text-anchor="end" fill="${C.soft}">${v}</text>`;
-  }
-  for (const t of [10, 20, 50, 100, 200, 500, 1000, 2000]) {
-    if (t < x0 || t > x1) continue;
-    s += `<line x1="${X(t).toFixed(1)}" y1="${B}" x2="${X(t).toFixed(1)}" y2="${B + 10}" stroke="${C.ink}" stroke-opacity=".3" stroke-width="2"/>`;
-    s += `<text x="${X(t).toFixed(1)}" y="${B + 42}" font-size="22" font-weight="700" text-anchor="middle" fill="${C.soft}">${t} GB</text>`;
-  }
-  s += `<text x="${(L + R) / 2}" y="${B + 86}" font-size="22" font-weight="600" text-anchor="middle" fill="${C.soft}">model size (GB, log scale)</text>`;
-  s += `<text x="34" y="${(T + B) / 2}" font-size="22" font-weight="600" text-anchor="middle" fill="${C.soft}" transform="rotate(-90 34 ${(T + B) / 2})">score (out of 100)</text>`;
-
-  // pareto frontier: straight segments between the non-dominated points, in log size
-  if (front.length > 1) {
-    s += valueBand(front.map((d) => [X(d.px), Y(scoreOf(d, scope))]), B);
-    s += `<path d="${front.map((d, i) => (i ? 'L' : 'M') + X(d.px).toFixed(1) + ' ' + Y(scoreOf(d, scope)).toFixed(1)).join('')}" fill="none" stroke="${C.azure}" stroke-width="6" stroke-linejoin="round" opacity=".85"/>`;
-  }
-  const pts = placeLabels(rows.map((d) => {
-    const sc = scoreOf(d, scope), text = `${d.model} (${d.effort})  ${fmtScope(scope, sc)}  ${d.size} GB`;
-    return { d, x: X(d.px), y: Y(sc), sc, text, w: textW(text, 28, 800) + 6 };
-  }), T, B, WP);
-  pts.forEach((p) => {
-    const d = p.d;
-    s += `<g data-m="${esc(d.id)}" data-tip="${esc(`${d.model} · ${d.effort} · ${d.size} GB · score ${fmtScope(scope, p.sc)}`)}">`;
-    if (Math.abs(p.ly - p.y) > 18) s += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.iconX + 20}" y2="${p.ly}" stroke="${C.faint}" stroke-width="2"/>`;
-    s += logoPoint(d, p.x, p.y, front.includes(d));
-    if (isWarn(d)) s += warnSvg(p.x, p.y - 40, 30);
-    s += `</g>`;
+  return ppFigure({
+    title, lines, lay, notes, front: new Set(paretoFront(rows, scope)), labelAll: true,
+    pts: rows.map((d) => ({ d, x: d.size, sc: scoreOf(d, scope) })),
+    xTicks: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000], xFmt: (t) => `${t} GB`,
+    xTitle: 'Model size (GB) · log scale', yTitle: 'Score (out of 100)',
+    label: (d, sc) => ppLabel(d, `${fmtScope(scope, sc)} · ${d.size} GB`, lay),
+    tip: (d, sc) => `${d.model} · ${d.effort} · ${d.size} GB · score ${fmtScope(scope, sc)}`,
   });
-  pts.forEach((p) => {   // labels after every point, so no disc covers a label
-    const d = p.d;
-    s += `<g data-m="${esc(d.id)}">`;
-    s += `<text x="${p.textX}" y="${p.ly + 10}" font-size="28" font-weight="800" text-anchor="${p.anchor}" fill="${C.ink}" stroke="#ffffff" stroke-width="7" paint-order="stroke">${esc(d.model)} <tspan font-weight="600" fill="${C.soft}">(${esc(d.effort)})</tspan> <tspan font-weight="700" fill="${C.soft}">${fmtScore(p.sc)}</tspan> <tspan font-weight="600" fill="${C.soft}">${d.size} GB</tspan></text>`;
-    s += `</g>`;
-  });
-  noteLines.forEach((t, i) => { s += `<text x="64" y="${B + 130 + 36 * i}" font-size="22" font-weight="600" fill="${C.soft}">${esc(t)}</text>`; });
-  return { W: WP, H, body: frame(WP, H, title, lines) + s, wide: true };
 }
 
 /* ---------- figure: profiles (radar) ---------- */
@@ -1653,8 +1674,8 @@ function miniScatter(rows, xv, yv, logX = true) {
   const X = (v) => 6 + (logX ? Math.log(v / x0) / Math.log(x1 / x0 || 2) : (v - x0) / (x1 - x0 || 1)) * (W - 12);
   const Y = (v) => H - 6 - ((v - y0) / (y1 - y0 || 1)) * (H - 12);
   const front = [...rows].sort((a, b) => xv(a) - xv(b)).filter(((best) => (d) => (yv(d) > best ? ((best = yv(d)), true) : false))(-Infinity));
-  return `<svg class="msc" viewBox="0 0 ${W} ${H}"><path d="${front.map((d, i) => (i ? 'L' : 'M') + X(xv(d)).toFixed(1) + ' ' + Y(yv(d)).toFixed(1)).join('')}" fill="none" stroke="${C.azure}" stroke-width="2.5"/>` +
-    rows.map((d) => `<circle cx="${X(xv(d)).toFixed(1)}" cy="${Y(yv(d)).toFixed(1)}" r="3.6" fill="${d.tint}"/>`).join('') + '</svg>';
+  return `<svg class="msc" viewBox="0 0 ${W} ${H}"><path d="${front.map((d, i) => (i ? 'L' : 'M') + X(xv(d)).toFixed(1) + ' ' + Y(yv(d)).toFixed(1)).join('')}" fill="none" stroke="${PP_LINE}" stroke-width="2"/>` +
+    rows.map((d) => `<circle cx="${X(xv(d)).toFixed(1)}" cy="${Y(yv(d)).toFixed(1)}" r="${front.includes(d) ? 4.6 : 3.4}" fill="${d.tint}" stroke="#ffffff" stroke-width="1"/>`).join('') + '</svg>';
 }
 function tilesHTML(hidden, asList = false) {
   const vis = DATA.filter((d) => !hidden.has(d.id));
@@ -1666,7 +1687,7 @@ function tilesHTML(hidden, asList = false) {
   add('explorer/overall/score', 'Overall ranking', ovSub, miniBars(ranked('avg'), (d) => d.avg, fmt2, 5), true);
   SCOPES.slice(1).forEach(([k, l]) => add(`explorer/${k}/score`, l, k === 're' ? 'Feedback on game proposals' : 'Score out of 100', miniBars(ranked(k), (d) => d[k], k === 're' ? fmt2 : fmtScore, 3)));
   const priced = vis.filter((d) => d.complete && d.px != null);
-  add('explorer/overall/p2p', 'Price to performance', 'Overall score against price per task, blue = best value line', miniScatter(priced, (d) => d.px, (d) => d.avg));
+  add('explorer/overall/p2p', 'Price to performance', 'Overall score against price per task; the line is the best value', miniScatter(priced, (d) => d.px, (d) => d.avg));
   const sized = vis.filter((d) => d.complete && d.openWeights && d.size != null);
   add('explorer/overall/size', 'Size to performance', 'Open-weight models: size against score', miniScatter(sized, (d) => d.size, (d) => d.avg));
   add('speed/tps', 'Speed', 'Output tokens per second', miniBars(ranked('tps'), (d) => d.tps, (v) => `${v}`, 3));
@@ -2084,6 +2105,7 @@ const state = {
   cw: null, cgap: false, cmax: '',
   model: '', modelEffort: '', cmpA: '', cmpB: '',   // model page (family and effort slugs) and head to head (two entry slugs)
   emb: { scope: 'overall', theme: 'auto', open: false, unrel: true, title: true },   // embed builder
+  ppFull: false,   // the price or size chart is full screen (not kept in the address)
 };
 
 /* The open-weights switch hides every closed (or unflagged) model in every view, on top of the ticks in the model list. */
@@ -2116,7 +2138,7 @@ function buildCurrent() {
     case 'explorer': return state.mode === 'score' ? (state.scope === 're' && state.reLook === 'board' ? reBoardFig(hidden)
       : state.scope === 're' && state.reView === 'blind-hard-human' ? reBlindHardHumanFig(hidden)
       : scoresFig(state.scope, hidden))
-      : state.mode === 'size' ? sizeFig(state.scope, hidden) : ppFig(state.scope, hidden);
+      : state.mode === 'size' ? sizeFig(state.scope, hidden, ppLayout()) : ppFig(state.scope, hidden, ppLayout());
     case 'profiles': return radarFig([...state.prof], hidden);
     case 'speed': return speedFig(state.metric, hidden);
     case 'ledger': return ledgerFig(state.sort, hidden);
@@ -2244,26 +2266,22 @@ function render() {
   $('#controls').innerHTML = `<div class="tb-main${isProf ? ' is-profiles' : ''}">${controlsHTML()}</div><div class="tb-side">${sideCtrl}</div>` + subControlsHTML();
   const sc = $('#controls .scopes'), on = sc && sc.querySelector('button.on');   // on a phone the score row scrolls: keep the chosen one in view
   if (on && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2;
+  if (!ppView()) state.ppFull = false;   // full screen belongs to the price and size charts only
+  document.body.classList.toggle('pp-full', !!state.ppFull);
   const f = buildCurrent();
   const sentence = (t) => { const x = t.toLowerCase().replace(/\bre\b/g, 'RE').replace(/\bgci\b/g, 'GCI'); return x[0].toUpperCase() + x.slice(1); };
   const fi = FRAME_INFO, y0 = fi ? fi.y : 0;
   // Overall and RE charts: "Embed top 5" sits in the chart's own header (the toolbar chip stays only where there is no chart header)
   const embAct = !f.html && state.tab === 'explorer' && (state.scope === 'overall' || state.scope === 're')
     ? `<button type="button" class="chead-act" data-gf-embed="${state.scope}" title="Embed the top 5 of this score on your own page"><span aria-hidden="true">&lt;/&gt;</span> Embed top 5</button>` : '';
+  // price and size charts: a full screen switch, as on the singularityindex.xyz Pareto page (Esc leaves it)
+  const fsAct = f.pp ? `<button type="button" class="chead-act pp-fs" data-pp-full aria-pressed="${!!state.ppFull}" title="${state.ppFull ? 'Leave full screen (Esc)' : 'Show this chart full screen'}">${state.ppFull ? PP_FS_OFF : PP_FS_ON}<b>${state.ppFull ? 'Exit' : 'Fullscreen'}</b></button>` : '';
   $('#controls').classList.toggle('emb-in-card', !!embAct);
   $('#stage').innerHTML = f.html ? `<div class="fig sections">${f.html}</div>`
-    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart"><header class="chead">${embAct}<h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
+    : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart${f.pp ? ' pp-card' : ''}"><header class="chead">${fsAct || embAct ? `<div class="chead-acts">${fsAct}${embAct}</div>` : ''}<h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
       (fi.lines.length > 1 ? `<details><summary>How to read this chart</summary>${fi.lines.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}</details>` : '') +
-      `</header><svg viewBox="0 ${y0} ${f.W} ${f.H - y0}" xmlns="http://www.w3.org/2000/svg">${f.body}</svg></section></div>`;
-  // the crop sits just below the title block; a chart label that reaches above it (the radar's top axis) moves the crop up
-  const svg = !f.html && $('#stage .card.chart svg');
-  if (svg) {
-    svg.querySelectorAll('.gf-xlogo').forEach((g) => g.remove());   // the logo is for exports; the page header has its own brand
-    let top = y0;
-    const above = [];
-    svg.querySelectorAll('text').forEach((t) => { const bb = t.getBBox(); if (bb.y + bb.height > y0 + 2) { if (bb.y < top) top = bb.y; } else above.push(t); });
-    if (top < y0) { above.forEach((t) => t.remove()); svg.setAttribute('viewBox', `0 ${top - 8} ${f.W} ${f.H - top + 8}`); }
-  }
+      `</header>${figSvgHTML(f, y0)}</section></div>`;
+  if (!f.html) fitChartSvg($('#stage .card.chart > svg'), f, y0);
   renderMenu();
   gfAfterRender();   // extras.js: close the menu, page title, count-up and bar motion when the page changed
   if (state.tab === 'method' && state.methodSec) {
@@ -2281,7 +2299,70 @@ function render() {
   renderSidebar();
   writeHash();
   fillTiles();
+  ppFit();
 }
+/* A chart figure on the page: the title block is shown as the HTML header above, so the SVG starts just below it (y0). */
+const figSvgHTML = (f, y0) => `<svg${f.pp ? ' class="ppsvg"' : ''} viewBox="0 ${y0} ${f.W} ${f.H - y0}" xmlns="http://www.w3.org/2000/svg">${f.body}</svg>`;
+function fitChartSvg(svg, f, y0) {
+  if (!svg) return;
+  svg.querySelectorAll('.gf-xlogo').forEach((g) => g.remove());   // the logo is for exports; the page header has its own brand
+  if (f.pp) {   // drawn with overflow visible (a hovered name may grow past the edge), so the title block's text and white sheet go;
+    svg.querySelectorAll(':scope > text, :scope > rect').forEach((e) => e.remove());   // the chart itself stays below y0
+    return;
+  }
+  // the crop sits just below the title block; a chart label that reaches above it (the radar's top axis) moves the crop up
+  let top = y0;
+  const above = [];
+  svg.querySelectorAll('text').forEach((t) => { const bb = t.getBBox(); if (bb.y + bb.height > y0 + 2) { if (bb.y < top) top = bb.y; } else above.push(t); });
+  if (top < y0) { above.forEach((t) => t.remove()); svg.setAttribute('viewBox', `0 ${top - 8} ${f.W} ${f.H - top + 8}`); }
+}
+/* Price and size charts are drawn at their real width (and in full screen at the height left on screen), so marks and names keep
+   SI's pixel sizes. After a render, or when the chart's width changes, measure and redraw only the chart if the size moved. */
+const PP_FS_ON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
+const PP_FS_OFF = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
+let PP_FITTING = false;
+function ppFit() {
+  const svg = $('#stage .card.chart > svg.ppsvg');
+  if (!svg || PP_FITTING) return;
+  const r = svg.getBoundingClientRect(), w = Math.round(r.width);
+  if (w < 50) return;
+  const h = state.ppFull ? Math.max(360, Math.floor(innerHeight - r.top - 22)) : null;   // 22: the card's and the stage's bottom padding
+  if (PP_BOX && PP_BOX.w === w && PP_BOX.h === h) return;
+  PP_BOX = { w, h };
+  PP_FITTING = true;
+  try {
+    const f = buildCurrent(), y0 = FRAME_INFO ? FRAME_INFO.y : 0;
+    svg.outerHTML = figSvgHTML(f, y0);
+    fitChartSvg($('#stage .card.chart > svg'), f, y0);
+    applySpot();
+  } finally { PP_FITTING = false; }
+}
+{
+  let t = 0;
+  new ResizeObserver(() => { if (ppView()) { clearTimeout(t); t = setTimeout(ppFit, 60); } }).observe($('#stage'));
+  addEventListener('resize', () => { if (ppView() && state.ppFull) { clearTimeout(t); t = setTimeout(ppFit, 60); } });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pp-full]');
+  if (b) { state.ppFull = !state.ppFull; render(); return; }
+  // a tap on a point keeps it enlarged and named (on a phone a name with no room is hidden until then); a tap elsewhere lets go
+  const n = e.target.closest('#stage .ppc .pp-node');
+  document.querySelectorAll('#stage .ppc .pp-node.is-active').forEach((x) => { if (x !== n) x.classList.remove('is-active'); });
+  if (n) n.classList.toggle('is-active');
+  // its tooltip (price and score) too, under the point: a tap is not always followed by the mouse move that shows it
+  const tp = $('#tip'), on = n && n.classList.contains('is-active');
+  if (!on) { if (n || document.querySelector('#stage .ppc')) tp.style.opacity = 0; return; }
+  const r = n.querySelector('.pp-ic').getBoundingClientRect();
+  tp.textContent = n.dataset.tip; tp.style.opacity = 1;
+  tp.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tp.offsetWidth / 2, innerWidth - tp.offsetWidth - 8)) + 'px';
+  tp.style.top = (r.bottom + 10 + tp.offsetHeight > innerHeight - 8 ? r.top - 10 - tp.offsetHeight : r.bottom + 10) + 'px';
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.ppFull) { state.ppFull = false; render(); } });
+// a hovered point is drawn above its neighbours (as on SI)
+$('#stage').addEventListener('pointerover', (e) => {
+  const n = e.target.closest('.ppc .pp-node');
+  if (n && n !== n.parentNode.lastElementChild) n.parentNode.appendChild(n);
+});
 /* Overview cards share a row height; reveal extra list rows one by one until the next one would make the card taller. */
 function fillTiles() {
   document.querySelectorAll('#stage .tile').forEach((t) => {
@@ -2584,10 +2665,11 @@ $('#stage').addEventListener('mousemove', (e) => {
   if (!t) { tip.style.opacity = 0; return; }
   tip.textContent = t.dataset.tip;
   tip.style.opacity = 1;
-  tip.style.left = Math.min(e.clientX + 18, innerWidth - 480) + 'px';
+  tip.style.left = Math.max(8, Math.min(e.clientX + 18, innerWidth - tip.offsetWidth - 8)) + 'px';   // kept on screen (a phone is narrower than the tip's 460px)
   tip.style.top = (e.clientY + 18) + 'px';
 });
-$('#stage').addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+$('#stage').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') tip.style.opacity = 0; });   // a finger lifting off is no leave: a tapped tip stays
+addEventListener('scroll', () => { tip.style.opacity = 0; }, { capture: true, passive: true });   // until the next tap or a scroll
 /* ☰ menu: every section, the five tabs first, then the extra views */
 /* ☰ menu: the main views; every extra chart sits behind the one More views entry (the gallery) */
 const MENU_SUB = { views: 'Every extra chart, in one gallery', overview: 'Top models, leaderboard, every view', explorer: 'Scores, price and size by category', profiles: 'Seven scores as one shape per model', speed: 'Tokens per second, minutes per task', ledger: 'Every column for every entry', custom: 'Your own weights for each score', method: 'How RE and Visuals are scored' };
