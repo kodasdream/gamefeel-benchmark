@@ -645,7 +645,7 @@ html[data-theme="dark"] #stage svg [stroke="#3d4450"] { stroke: #b9bfca; }
 html[data-theme="dark"] #stage svg [stroke="#dce0e7"] { stroke: #343434; }
 html[data-theme="dark"] #stage svg [fill="#566178"] { fill: #9d9d9d; }
 html[data-theme="dark"] #stage svg [stroke="#8c97a8"] { stroke: #707070; }
-/* the header's buttons: Fullscreen (price and size charts) beside Embed top 5 */
+/* the header's buttons: Fullscreen (price, size and bar charts) beside Embed top 5 */
 .chead-acts { position: absolute; top: 2px; right: 0; display: flex; gap: 8px; }
 .chead-acts .chead-act { position: static; }
 .chead .chead-act.pp-fs svg { display: block; width: 14px; height: 14px; margin: 0; }

@@ -105,4 +105,4 @@ Gemini-4-Helium,XHigh,google,Google DeepMind,0.62,,,,,,,,,,,,9.7,13.99,,10.8765,
 Opus-Next (d92),XHigh,anthropic,Anthropic,2.27,sub,,,,,,,,,,,19.32,,,26.4306,,,,,,,,,8.24,,,,,,,2026-12-12,yes
 Opus-Next (d92),Max,anthropic,Anthropic,5.53,sub,,,,,,,,,,,26.22,36.72,17.52,23.9369,,,,,,,,,9.56,15.76,,,,,,2026-12-12,yes
 Muse-Glimmer-1.5,Max,meta,Meta AI,0.15,api,1M,,,,,,,,,,0.43,0.17,8.56,1.52385,,yes,,,,,,2026-12-18,0,0.03,,,,,,2026-12-19,
-Kimi-K3.2-Flash,,moonshot,Moonshot AI,,,,,,,,,,,,,4.66,,,5.31843,,,,,,,,,0.92,,,,,,,2026-12-22,
+Kimi-K3.2-Flash,High,moonshot,Moonshot AI,0.52,api,1M,,,,,,,,,,4.66,,,5.31843,,,,,,,,,0.92,,,,,,,2026-12-22,

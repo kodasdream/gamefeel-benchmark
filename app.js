@@ -799,6 +799,8 @@ const PP_TILES = new Set(['xiaomi', 'moonshot']);   // logos that are a solid ti
 const PP_EXPORT = { W: WP, compact: false, full: false, export: true };   // 3400 x 1700 (2:1, the user's ratio, 2026-10-12), taller only for extra note lines
 let PP_BOX = null;   // the site chart's measured width and, in full screen, the height it may fill (CSS px); ppFit keeps it current
 const ppView = () => state.tab === 'explorer' && (state.mode === 'p2p' || state.mode === 'size');
+const barView = () => (state.tab === 'explorer' && state.mode === 'score' && !isPhone()) || state.tab === 'speed';
+const fsView = () => ppView() || barView();
 function ppLayout() {
   const w = PP_BOX ? PP_BOX.w : Math.max(300, ($('#stage') ? $('#stage').clientWidth : 1240) - 70);
   const compact = w < 560, full = !!state.ppFull;
@@ -2266,7 +2268,7 @@ function render() {
   $('#controls').innerHTML = `<div class="tb-main${isProf ? ' is-profiles' : ''}">${controlsHTML()}</div><div class="tb-side">${sideCtrl}</div>` + subControlsHTML();
   const sc = $('#controls .scopes'), on = sc && sc.querySelector('button.on');   // on a phone the score row scrolls: keep the chosen one in view
   if (on && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2;
-  if (!ppView()) state.ppFull = false;   // full screen belongs to the price and size charts only
+  if (!fsView()) state.ppFull = false;   // full screen belongs to the price, size and bar chart views
   document.body.classList.toggle('pp-full', !!state.ppFull);
   const f = buildCurrent();
   const sentence = (t) => { const x = t.toLowerCase().replace(/\bre\b/g, 'RE').replace(/\bgci\b/g, 'GCI'); return x[0].toUpperCase() + x.slice(1); };
@@ -2274,8 +2276,8 @@ function render() {
   // Overall and RE charts: "Embed top 5" sits in the chart's own header (the toolbar chip stays only where there is no chart header)
   const embAct = !f.html && state.tab === 'explorer' && (state.scope === 'overall' || state.scope === 're')
     ? `<button type="button" class="chead-act" data-gf-embed="${state.scope}" title="Embed the top 5 of this score on your own page"><span aria-hidden="true">&lt;/&gt;</span> Embed top 5</button>` : '';
-  // price and size charts: a full screen switch, as on the singularityindex.xyz Pareto page (Esc leaves it)
-  const fsAct = f.pp ? `<button type="button" class="chead-act pp-fs" data-pp-full aria-pressed="${!!state.ppFull}" title="${state.ppFull ? 'Leave full screen (Esc)' : 'Show this chart full screen'}">${state.ppFull ? PP_FS_OFF : PP_FS_ON}<b>${state.ppFull ? 'Exit' : 'Fullscreen'}</b></button>` : '';
+  // price, size and bar charts: a full screen switch, as on the singularityindex.xyz Pareto page (Esc leaves it)
+  const fsAct = !f.html && (f.pp || barView()) ? `<button type="button" class="chead-act pp-fs" data-pp-full aria-pressed="${!!state.ppFull}" title="${state.ppFull ? 'Leave full screen (Esc)' : 'Show this chart full screen'}">${state.ppFull ? PP_FS_OFF : PP_FS_ON}<b>${state.ppFull ? 'Exit' : 'Fullscreen'}</b></button>` : '';
   $('#controls').classList.toggle('emb-in-card', !!embAct);
   $('#stage').innerHTML = f.html ? `<div class="fig sections">${f.html}</div>`
     : `<div class="fig${f.wide ? ' wide' : ''}"><section class="card chart${f.pp ? ' pp-card' : ''}"><header class="chead">${fsAct || embAct ? `<div class="chead-acts">${fsAct}${embAct}</div>` : ''}<h2>${esc(fi.keepCase ? fi.title : sentence(fi.title))}</h2><p>${esc(fi.lines[0] || '')}</p>` +
