@@ -198,6 +198,7 @@ const CS_VIEWS = [
   { id: 'models', g: 'Models', t: 'Models', d: 'Every model, one page each', k: '9', kw: 'browse all list pages cards' },
   { id: 'compare', g: 'Models', t: 'Head to head', d: 'Two models, side by side', k: '0', kw: 'compare versus vs two matchup' },
   { id: 'ledger', g: 'More views', t: 'Ledger', d: 'Every column for every entry', k: '5', kw: 'table data csv sort' },   // lives in More views now: no row of its own, but a search finds it
+  { id: 'extrahard', g: 'More views', t: 'How Blind Extra Hard is scored', d: 'Worst of 2 and the unfairly hard formula', k: '', kw: 'extra hard unfair worst of 2 two runs formula mae separation eauc human 120 iq' },
   { id: 'aeci', g: 'More views', t: 'Blind Hard on the AECI scale', d: 'Its estimated difficulty on Anthropic’s chart', k: '', kw: 'aeci eci epoch anthropic difficulty hardest estimate irt method infographic' },   // in More views too; a search finds it
   { id: 'speed', g: 'Reference', t: 'Speed', d: 'Tokens per second, minutes per task', k: '4', kw: 'tokens latency fast slow time' },
   { id: 'method', g: 'Reference', t: 'Method', d: 'How RE and Visuals are scored', k: '6', kw: 'how scored re visuals reverse eval' },
