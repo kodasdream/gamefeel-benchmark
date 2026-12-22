@@ -188,7 +188,7 @@ const RE_LABEL = { combined: 'Combined', blind: 'Blind', assisted: 'Assisted', r
 // the dedicated Blind Hard · vs Human section scales to 60% to show both baselines together.
 const HUMAN_AVG_BLIND_HARD = { v: 2, label: '~2% · Avg 120 IQ human gamer (no experience)', color: '#64748b' };
 // RE Blind Extra Hard (user, 2026-12-12): two different 120 IQ gamers counted as one entry, worst of the two per card
-const HUMAN_PAIR_EXTRA_HARD = { v: 0.56, label: '~0.56% · 2x 120 IQ human gamers (worst of 2)', color: '#64748b' };
+const HUMAN_PAIR_EXTRA_HARD = { v: 0.28, label: '~0.28% · 2x 120 IQ human gamers (worst of 2)', color: '#64748b' };
 const HUMAN_EXPERT_BLIND_HARD = { v: 60, label: '~60% · Human expert (100+ hrs experience)', color: '#0f766e' };
 // v1.5.2 RE combined (computed by the build): weighted mean of five parts; a missing part is estimated from the parts the model has
 const RE_PARTS = [['re_blind', 'blind', 5], ['re_blind_hard', 'blind hard', 2], ['re_assisted', 'assisted', 3], ['re_assisted_hard', 'assisted hard', 1], ['re_released', 'released', 2]];
@@ -327,7 +327,7 @@ const RE_LINES = {
   'blind-extra-hard': [
     'Experimental, and unfairly hard on purpose. Worst of 2: the model rates every card in two separate runs, and for each card the run that missed by more counts.',
     'Score = (separation × eAUC) ÷ max(1, 2 × MAE) × L2.5, on 400 hand-rated cards. Not part of RE combined or Overall.',
-    'Dashed reference line: ~0.56%, two different 120 IQ human gamers counted as one score.',
+    'Dashed reference line: ~0.28%, two different 120 IQ human gamers counted as one score.',
   ],
   'assisted-hard': [
     'Gamefeel RE assisted hard: the assisted run, scored only on hand-rated cards, at 1x.',
@@ -1742,7 +1742,7 @@ function tilesHTML(hidden, asList = false) {
     add('explorer/re/score/blind-hard-human', 'Blind hard vs human', 'AI vs ~2% avg gamer and ~60% expert', `<ol class="mini">${bhRows}</ol>`);
     const xhs = vis.filter((d) => d.re_extra_hard != null).sort((a, b) => b.re_extra_hard - a.re_extra_hard).slice(0, 3), xm = Math.max(HUMAN_PAIR_EXTRA_HARD.v, ...xhs.map((d) => d.re_extra_hard));
     if (xhs.length) add('explorer/re/score/blind-extra-hard', 'Blind extra hard (experimental)', 'The worst of 2 runs counts', `<ol class="mini">${[...xhs.map((d) => [d.re_extra_hard, `<li><span class="mn">${iconHTML(d)}<b>${esc(modelEffort(d))}</b></span><i style="width:${Math.max(1, (d.re_extra_hard / xm) * 100).toFixed(1)}%;background:${d.tint}"></i><em>${fmtXh(d)}</em></li>`]),
-      [HUMAN_PAIR_EXTRA_HARD.v, `<li><span class="mn"><b style="color:${HUMAN_PAIR_EXTRA_HARD.color}">2x 120 IQ gamers</b></span><i style="width:${((HUMAN_PAIR_EXTRA_HARD.v / xm) * 100).toFixed(1)}%;background:${HUMAN_PAIR_EXTRA_HARD.color}"></i><em>~0.56%</em></li>`]].sort((a, b) => b[0] - a[0]).map((r) => r[1]).join('')}</ol>`);
+      [HUMAN_PAIR_EXTRA_HARD.v, `<li><span class="mn"><b style="color:${HUMAN_PAIR_EXTRA_HARD.color}">2x 120 IQ gamers</b></span><i style="width:${((HUMAN_PAIR_EXTRA_HARD.v / xm) * 100).toFixed(1)}%;background:${HUMAN_PAIR_EXTRA_HARD.color}"></i><em>~0.28%</em></li>`]].sort((a, b) => b[0] - a[0]).map((r) => r[1]).join('')}</ol>`);
   }
   const fam = {}; vis.filter((d) => d.avg != null && d.price > 0 && d.effort in EFFORT_ORDER).forEach((d) => { (fam[d.model] = fam[d.model] || []).push(d); });
   const F = Object.values(fam).filter((g) => g.length > 1).map((g) => g.sort((a, b) => EFFORT_ORDER[a.effort] - EFFORT_ORDER[b.effort]));
@@ -2079,7 +2079,7 @@ function extraHardHTML(hidden) {
   const top = (d) => Math.max(d.xhRun1, d.xhRun2), rows = DATA.filter((d) => !hidden.has(d.id) && d.re_extra_hard != null).sort((a, b) => b.re_extra_hard - a.re_extra_hard || top(b) - top(a));
   const max = Math.max(HUMAN_PAIR_EXTRA_HARD.v, ...rows.map(top), ...rows.map((d) => d.re_extra_hard));
   const bar = (label, v, colour, main, text) => `<div class="xh-b${main ? ' main' : ''}"><span>${label}</span><span class="xh-t"><i style="width:${Math.max(0.6, (v / max) * 100).toFixed(1)}%;background:${colour}"></i></span><b>${text}</b></div>`;
-  const human = { v: HUMAN_PAIR_EXTRA_HARD.v, html: `<li class="xh-row"><div class="xh-n"><b>2x 120 IQ human gamers</b><small>two different people, counted as one score</small></div><div>${bar('Worst of 2', HUMAN_PAIR_EXTRA_HARD.v, HUMAN_PAIR_EXTRA_HARD.color, true, '~0.56%')}</div></li>` };
+  const human = { v: HUMAN_PAIR_EXTRA_HARD.v, html: `<li class="xh-row"><div class="xh-n"><b>2x 120 IQ human gamers</b><small>two different people, counted as one score</small></div><div>${bar('Worst of 2', HUMAN_PAIR_EXTRA_HARD.v, HUMAN_PAIR_EXTRA_HARD.color, true, '~0.28%')}</div></li>` };
   const list = [...rows.map((d) => ({ v: d.re_extra_hard, html: `<li class="xh-row" data-m="${esc(d.id)}"><div class="xh-n">${nameCell(d)}</div>` +
     `<div>${bar('Worst of 2', d.re_extra_hard, d.tint, true, fmtXh(d))}${d.xhEst ? '<small class="xh-est">Partial, missing sections estimated</small>' : bar('Run 1 alone', d.xhRun1, 'var(--ink-faint)', false, fmt3(d.xhRun1)) + bar('Run 2 alone', d.xhRun2, 'var(--ink-faint)', false, fmt3(d.xhRun2))}</div></li>` })), human].sort((a, b) => b.v - a.v).map((r) => r.html).join('');
   const term = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
@@ -2094,7 +2094,7 @@ function extraHardHTML(hidden) {
       <div class="xh-ex"><div><small>True rating</small><b>7.5</b><em>made-up example</em></div><div><small>Run 1</small><b>7.1</b><em>misses by 0.4</em></div><div class="on"><small>Run 2</small><b>5.8</b><em>misses by 1.7, counts</em></div></div>
       <p class="foot">If both runs miss by the same amount, the rating that hurts the score more is kept.</p></section>
     <section class="card"><h2>Why it is unfairly hard</h2>
-      <ul class="xh-why"><li><b>One good run is not enough.</b> A lucky rating never helps, because only the worse of the two answers is used.</li><li><b>The cards are the worst ones for AI.</b> It uses the same 400 hand-rated cards as Blind Hard.</li><li><b>Misses cost more.</b> Being 2 points off on average divides the score by 4. On Blind Hard it divides by about 1.4.</li><li><b>Ratings have one decimal.</b> A model answers 6.3 or 7.8, not just 6 or 8.</li><li><b>People find it hard too.</b> Two different 120 IQ gamers, counted together as one score, get about 0.56%.</li></ul></section>
+      <ul class="xh-why"><li><b>One good run is not enough.</b> A lucky rating never helps, because only the worse of the two answers is used.</li><li><b>The cards are the worst ones for AI.</b> It uses the same 400 hand-rated cards as Blind Hard.</li><li><b>Misses cost more.</b> Being 2 points off on average divides the score by 4. On Blind Hard it divides by about 1.4.</li><li><b>Ratings have one decimal.</b> A model answers 6.3 or 7.8, not just 6 or 8.</li><li><b>People find it hard too.</b> Two different 120 IQ gamers, counted together as one score, get about 0.28%.</li></ul></section>
     <section class="card"><h2>What worst of 2 does to a score</h2>
       <p class="sub">The grey bars score each run alone with the same formula. Only the top bar is the result.</p>
       <ol class="xh-list">${list}</ol></section>
@@ -2223,7 +2223,7 @@ function subControlsHTML() {   // a second row inside the toolbar, only in the e
   const hasBoard = rm === 'v152';
   const board = hasBoard && state.mode === 'score' && state.reLook === 'board';
   return `<div class="tb-sub">${board ? '' : `<span class="sub-g"><span class="seg-cap">RE score</span><span class="subtabs" role="group" aria-label="RE score view">${views.map((v) =>
-    `<button type="button" data-review="${v}" class="${state.reView === v ? 'on' : ''}" aria-pressed="${state.reView === v}" title="${esc(RE_TIP[v])}">${RE_LABEL[v]}</button>`).join('')}</span></span>`}` +
+    `<button type="button" data-review="${v}" class="${state.reView === v ? 'on' : ''}" aria-pressed="${state.reView === v}" title="${esc(RE_TIP[v])}">${RE_LABEL[v].replace(' · experimental', '')}</button>`).join('')}</span></span>`}` +
     (hasBoard && state.mode === 'score' ? `<span class="sub-g look"><span class="seg-cap">Look</span><span class="subtabs" role="group" aria-label="RE look">${[['classic', 'Classic', 'One RE score at a time, as columns'], ['board', 'Board', 'RE combined split into its five parts, with every part ranked']].map(([k, l, t]) =>
       `<button type="button" data-relook="${k}" class="${state.reLook === k ? 'on' : ''}" aria-pressed="${state.reLook === k}" title="${t}">${l}</button>`).join('')}</span></span>` : '') + '</div>';
 }
