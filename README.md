@@ -110,7 +110,7 @@ For the gamefeel and creativity tests, models are told to add 30 to 100 new item
 - **Assisted Hard:** the same assisted run scored only on designer hand-rated items (1x multiplier).
 - **Blind Released:** blind evaluation on proposals for released commercial games (such as Balatro, Slay the Spire, and World of Warcraft), used to measure the gap between seen and unseen games.
 
-**How hard is Blind Hard?** An average 120 IQ human gamer who has never played the unreleased video games being evaluated scores **2%** on the Blind Hard subsection. Even at the frontier, the task stays extremely difficult: the best released model scores **7.1%**, the best unreleased model **11.1%**, and the best AI agent swarm **11.2%**. Capabilities are already past a typical human baseline and trend upward as models improve, while remaining very far from saturation.
+**How hard is Blind Hard?** An average 120 IQ human gamer who has never played the unreleased video games being evaluated scores **2%** on the Blind Hard subsection. Even at the frontier, the task stays extremely difficult: the best released model scores **8.62%**, the best unreleased model **11.1%**, and the best AI agent swarm **11.2%**. Capabilities are already past a typical human baseline and trend upward as models improve, while remaining very far from saturation.
 
 For a visual walkthrough of how Reverse-Evaluation and the Combined RE formula work, see the [Methodology page](https://kodasdream.github.io/gamefeel-benchmark/#method/re).
 
