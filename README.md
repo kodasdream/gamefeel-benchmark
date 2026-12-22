@@ -19,7 +19,7 @@ Version v1.5.3, updated 2026-12-22. Each model is listed once, at its best effor
 
 | # | Model | Effort | Score |
 |---|---|---|---|
-| 1 | Opus-Next (d38) (unreleased) | XHigh | 49.31 |
+| 1 | Opus-5.6-Preview (unreleased) | XHigh | 49.31 |
 | 2 | Gemini-4-Carbon | High | 47.54 |
 | 3 | Fable-5.2 | Max | 47.08 |
 | 4 | Gemini-4-Neon | XHigh | 46.87 |
@@ -29,11 +29,11 @@ Version v1.5.3, updated 2026-12-22. Each model is listed once, at its best effor
 
 | # | Model | Effort | Score |
 |---|---|---|---|
-| 1 | Opus-Next (d38) (unreleased) | XHigh | 11.14 |
-| 2 | Opus-Next (d92) (unreleased) | Max | 9.56 |
-| 3 | Opus-5.6 | High | 8.62 |
-| 4 | Fable-5.2 | Medium | 7.13† |
-| 5 | qoHawk (unreleased) | Max | 6.83† |
+| 1 | Opus-5.6-Preview (unreleased) | XHigh | 11.14 |
+| 2 | Opus-5.6 | High | 8.62 |
+| 3 | Fable-5.2 | Medium | 7.13† |
+| 4 | qoHawk (unreleased) | Max | 6.83† |
+| 5 | Gemini-4-Argon | High | 6.74 |
 
 † Recalculated from an older v1.5.1 run.
 <!-- results:end -->

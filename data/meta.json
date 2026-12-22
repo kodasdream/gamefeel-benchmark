@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-22 15:03",
-  "entries": 107,
+  "entries": 105,
   "standard": "v1.5.3",
   "score_keys": [
     "create",
@@ -158,7 +158,7 @@
       {
         "id": "v1.5.3",
         "date": "2026-12-22",
-        "entries": 107,
+        "entries": 105,
         "step_note": "50 more human ratings, every card priced.",
         "gci_fit": {
           "a": 1.0649,
