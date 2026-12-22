@@ -182,7 +182,7 @@ function deriveFields() {
 // view only; renderExport() resets it to 'combined', so exports and every other tab always use the combined score.
 const RE_VIEWS = ['combined', 'blind', 'assisted', 'released', 'blind-hard', 'blind-hard-human', 'blind-extra-hard', 'assisted-hard', 'combined-hard'];
 const RE_FIELD = { combined: 're_combined', blind: 're_blind', assisted: 're_assisted', released: 're_released', 'blind-hard': 're_blind_hard', 'blind-hard-human': 're_blind_hard', 'blind-extra-hard': 're_extra_hard', 'assisted-hard': 're_assisted_hard', 'combined-hard': 're_combined_hard' };
-const RE_LABEL = { combined: 'Combined', blind: 'Blind', assisted: 'Assisted', released: 'Released', 'blind-hard': 'Blind hard', 'blind-hard-human': 'Blind hard · vs Human', 'blind-extra-hard': 'Blind extra hard · experimental', 'assisted-hard': 'Assisted hard', 'combined-hard': 'Combined hard' };
+const RE_LABEL = { combined: 'Combined', blind: 'Blind', assisted: 'Assisted', released: 'Released', 'blind-hard': 'Blind hard', 'blind-hard-human': 'Blind hard · vs Human', 'blind-extra-hard': 'Blind extra hard (experimental)', 'assisted-hard': 'Assisted hard', 'combined-hard': 'Combined hard' };
 // Human reference baselines on Blind Hard (unreleased game, hand-rated cards, 1x):
 // regular Blind Hard shows only the ~2% inexperienced gamer line so the AI scale stays unstretched;
 // the dedicated Blind Hard · vs Human section scales to 60% to show both baselines together.
@@ -287,7 +287,8 @@ const XH_NOTE = '‡ Partial, missing sections estimated: the runs stopped early
 const xhSegs = (d) => (d.xhEst && d.re_extra_hard > 0 ? [{ v: d.re_extra_hard, color: d.tint, est: true }] : undefined);   // hatched, like other estimated parts
 const fmtScope = (scope, v) => (scope === 're' && RE_VIEW === 'blind-extra-hard' ? fmt3(v) : scope === 'overall' || scope === 're' ? fmt2(v) : fmtScore(v));
 const scopeTitle = (s) => (s === 'overall' ? 'OVERALL' : SCOPE_LABEL[s].toUpperCase());
-const figTitle = (s) => (s === 're' ? (activeReMode() === 'single' || activeReMode() === 'none' ? 'GAMEFEEL · RE' : `GAMEFEEL · RE (${RE_LABEL[RE_VIEW].toUpperCase()})`) : scopeTitle(s));
+const XH_TITLE = 'BLIND EXTRA HARD (EXPERIMENTAL)';
+const figTitle = (s) => (s === 're' && RE_VIEW === 'blind-extra-hard' ? XH_TITLE : s === 're' ? (activeReMode() === 'single' || activeReMode() === 'none' ? 'GAMEFEEL · RE' : `GAMEFEEL · RE (${RE_LABEL[RE_VIEW].toUpperCase()})`) : scopeTitle(s));
 const RE_TIP = {
   combined: 'Blind, assisted, released and the two hard scores combined — the score Overall uses (at 1.5x weight)',
   blind: 'No worked examples shown — the model rates the proposals cold',
@@ -585,7 +586,7 @@ function scoresFigInner(scope, hidden) {
     ...(LEGACY_MARK && legacyFootnote(rows) ? [legacyFootnote(rows)] : []),
   ], chart.H);
   const H = foot.H;
-  let body = frame(WC, H, `${figTitle(scope)} · SCORES`, lines) + chart.body + foot.body;
+  let body = frame(WC, H, xh ? XH_TITLE : `${figTitle(scope)} · SCORES`, lines) + chart.body + foot.body;
   return { W: WC, H, body, wide: true };
 }
 
@@ -747,7 +748,7 @@ function reSingleFigInner(view) {
     `Best reasoning effort per model, all ${rows.length} models. ${xh ? 'Scale fits the human line' : 'Scale 0 to the best score'}; price per task under each column.`];
   const subset = rows.filter((d) => d.reNote);
   const foot = footNotes([subset.length ? reFootnote(subset) : null, xh && rows.some((d) => d.xhEst) ? XH_NOTE : null, LEGACY_MARK ? legacyFootnote(rows) : null].filter(Boolean), chart.H);
-  return { W: WC, H: foot.H, body: frame(WC, foot.H, `GAMEFEEL · RE (${RE_LABEL[view].toUpperCase()}) · SCORES`, lines) + chart.body + foot.body, wide: true };
+  return { W: WC, H: foot.H, body: frame(WC, foot.H, xh ? XH_TITLE : `GAMEFEEL · RE (${RE_LABEL[view].toUpperCase()}) · SCORES`, lines) + chart.body + foot.body, wide: true };
 }
 
 /* ---------- figure: Blind Hard vs Human baselines (scaled to 60% so ~2% avg gamer and ~60% expert both show cleanly) ---------- */
@@ -1341,7 +1342,7 @@ function rankListInner(scope, hidden) {
   ] : [];
   const maxAI = rows.length ? scoreOf(rows[0], scope) : 1;
   const max = isBHH ? Math.max(HUMAN_EXPERT_BLIND_HARD.v, maxAI) : isXH ? Math.max(HUMAN_PAIR_EXTRA_HARD.v, maxAI) : maxAI;
-  const title = scope === 'overall' ? 'Overall' : scope === 're' ? `Gamefeel RE · ${RE_LABEL[RE_VIEW].toLowerCase()}` : SCOPE_LABEL[scope];
+  const title = scope === 'overall' ? 'Overall' : isXH ? RE_LABEL[RE_VIEW] : scope === 're' ? `Gamefeel RE · ${RE_LABEL[RE_VIEW].toLowerCase()}` : SCOPE_LABEL[scope];
   const merged = [
     ...rows.map((d, i) => ({ kind: 'ai', d, i, v: scoreOf(d, scope) })),
     ...refs.map((r) => ({ kind: 'ref', r, v: r.v })),
@@ -2223,7 +2224,7 @@ function subControlsHTML() {   // a second row inside the toolbar, only in the e
   const hasBoard = rm === 'v152';
   const board = hasBoard && state.mode === 'score' && state.reLook === 'board';
   return `<div class="tb-sub">${board ? '' : `<span class="sub-g"><span class="seg-cap">RE score</span><span class="subtabs" role="group" aria-label="RE score view">${views.map((v) =>
-    `<button type="button" data-review="${v}" class="${state.reView === v ? 'on' : ''}" aria-pressed="${state.reView === v}" title="${esc(RE_TIP[v])}">${RE_LABEL[v].replace(' · experimental', '')}</button>`).join('')}</span></span>`}` +
+    `<button type="button" data-review="${v}" class="${state.reView === v ? 'on' : ''}" aria-pressed="${state.reView === v}" title="${esc(RE_TIP[v])}">${RE_LABEL[v].replace(' (experimental)', '')}</button>`).join('')}</span></span>`}` +
     (hasBoard && state.mode === 'score' ? `<span class="sub-g look"><span class="seg-cap">Look</span><span class="subtabs" role="group" aria-label="RE look">${[['classic', 'Classic', 'One RE score at a time, as columns'], ['board', 'Board', 'RE combined split into its five parts, with every part ranked']].map(([k, l, t]) =>
       `<button type="button" data-relook="${k}" class="${state.reLook === k ? 'on' : ''}" aria-pressed="${state.reLook === k}" title="${t}">${l}</button>`).join('')}</span></span>` : '') + '</div>';
 }

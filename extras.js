@@ -874,7 +874,7 @@ function embedOpts() {
     n: clamp(parseInt(QS.get('n'), 10) || 5, 3, 10),
   };
 }
-const embedName = (o) => (o.scope === 'overall' ? 'Overall' : o.scope === 're' ? `Gamefeel · RE${o.view !== 'combined' ? ` (${RE_LABEL[o.view].toLowerCase()})` : ''}` : SCOPE_LABEL[o.scope]);
+const embedName = (o) => (o.scope === 'overall' ? 'Overall' : o.scope === 're' ? `Gamefeel · RE${o.view !== 'combined' ? ` (${RE_LABEL[o.view].replace(' (experimental)', '').toLowerCase()})` : ''}` : SCOPE_LABEL[o.scope]);
 function embedWidget(o) {
   resetMemo();
   RE_VIEW = o.scope === 're' && activeReMode() === 'v152' ? o.view : 'combined';
