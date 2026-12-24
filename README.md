@@ -13,17 +13,17 @@ A 36-second video on what the benchmark tests and how it is scored. [Watch it on
 ## Current results
 
 <!-- results:start -->
-Version v1.5.3, updated 2026-12-22. Each model is listed once, at its best effort level.
+Version v1.5.3, updated 2026-12-24. Each model is listed once, at its best effort level.
 
 **Overall**
 
 | # | Model | Effort | Score |
 |---|---|---|---|
-| 1 | Opus-5.6-Preview (unreleased) | XHigh | 49.31 |
-| 2 | Gemini-4-Carbon | High | 47.54 |
-| 3 | Fable-5.2 | Max | 47.08 |
-| 4 | Gemini-4-Neon | XHigh | 46.87 |
-| 5 | qoHawk (unreleased) | Max | 45.65 |
+| 1 | Opus-5.6 | High | 49.79 |
+| 2 | Opus-5.6-Preview (unreleased) | XHigh | 49.31 |
+| 3 | Gemini-4-Carbon | High | 47.54 |
+| 4 | Fable-5.2 | Max | 47.03 |
+| 5 | Gemini-4-Neon | XHigh | 46.87 |
 
 **RE Blind Hard**
 
