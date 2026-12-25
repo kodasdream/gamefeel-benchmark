@@ -5,7 +5,7 @@
     {
       "id": "v1.5.3",
       "date": "2026-12-25",
-      "entries": 107,
+      "entries": 108,
       "complete": 38,
       "summary": "More human ratings in the RE answer key; every card priced.",
       "step_note": "50 more human ratings, every card priced.",
@@ -24,7 +24,7 @@
       "is_latest": true,
       "gci_fit": {
         "a": 1.0659,
-        "b": 0.066,
+        "b": 0.065,
         "r2": 0.9997,
         "anchors": 33,
         "ref": "v1.5.2"
