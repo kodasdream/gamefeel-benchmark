@@ -474,7 +474,7 @@ function columnChart(items, o) {
       (isNew(d) ? `<text x="${cx.toFixed(1)}" y="${(top - 52).toFixed(1)}" font-size="20" font-weight="800" letter-spacing="1" text-anchor="middle" fill="${d.tint}">NEW!</text>` : '') +
       (isWarn(d) ? warnSvg(cx, top - (isNew(d) ? 82 : 54)) : '') + '</g>';
     s += iconSvg(d, (cx - iSize / 2).toFixed(1), yB + 20, iSize);
-    s += `<text x="${cx.toFixed(1)}" y="${yB + 92}" font-size="${sFont.toFixed(1)}" font-weight="700" text-anchor="middle" fill="${C.soft}">${esc(d.effort)}</text>`;
+    s += `<text x="${cx.toFixed(1)}" y="${yB + 92}" font-size="${Math.min(sFont, sFont * (pitch - 8) / Math.max(1, textW(d.effort || '', sFont, 700))).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${C.soft}">${esc(d.effort)}</text>`;
     s += `<text x="${cx.toFixed(1)}" y="${yB + 120}" font-size="${sFont.toFixed(1)}" font-weight="600" text-anchor="middle" fill="${C.soft}">${priceLabel(d)}</text>`;
     s += `<text transform="translate(${nx.toFixed(1)} ${yB + 150}) rotate(-45)" font-size="23" font-weight="800" text-anchor="end" fill="${C.ink}">${esc(shortName(d))}</text>`;
     s += `</g>`;
@@ -1521,7 +1521,7 @@ function releasedHTML(sort, hidden, mode = 'pts') {
 }
 
 /* ---------- is more effort worth it: each model's effort levels as one line ---------- */
-const EFFORT_ORDER = { Low: 0, Medium: 1, High: 2, XHigh: 3, Max: 4 };
+const EFFORT_ORDER = { Low: 0, Medium: 1, High: 2, XHigh: 3, Max: 4, 'Max-Ultra': 5 };
 function effortHTML(metric, hidden) {
   const val = (d) => (metric === 're' ? d.re : d.avg);
   const fam = {};
@@ -1764,7 +1764,7 @@ function tilesHTML(hidden, asList = false) {
 }
 
 /* ---------- overview: headline, top-3 cards, the top-12 leaderboard, category leaders and best value; the view tiles below ---------- */
-const OV_EFFORT = { Low: 1, Medium: 2, High: 3, XHigh: 4, Max: 5 };
+const OV_EFFORT = { Low: 1, Medium: 2, High: 3, XHigh: 4, Max: 5, 'Max-Ultra': 6 };
 const OV_ABBR = { create: 'CR', bugfix: 'DB', gamefeel: 'GF', ideas: 'ID', visuals: 'VI', audio: 'AU', re: 'RE' };
 const OV_CAT = { create: 'Create', bugfix: 'Debugging', gamefeel: 'Gamefeel', ideas: 'Ideas', visuals: 'Visuals', audio: 'Audio', re: 'Reverse-eval' };
 const ovMeter = (d) => `<span class="ov-mtr" title="${esc(d.effort || 'No')} reasoning effort">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= (OV_EFFORT[d.effort] || 0) ? 'f' : ''}"></i>`).join('')}</span>`;
@@ -1792,7 +1792,7 @@ function overviewHTML(hidden) {
       const ticks = []; for (let t = mn; t <= mx; t += 5) ticks.push(t);
       chart = `<div class="ov-vc"><div class="ov-ax">${ticks.map((t) => `<span style="bottom:${((t - mn) / rg) * 100}%">${t}</span>`).join('')}</div><div class="ov-plot"><div class="ov-grid">${ticks.map((t) => `<i style="bottom:${((t - mn) / rg) * 100}%"></i>`).join('')}</div>` +
         [...lb].reverse().map((d) => `<div class="ov-col" style="--c:${d.tint}" data-tip="${esc(modelEffort(d))} · ${fmt2(d.avg)} · ${esc(priceText(d))}"><div class="ov-top"><b>${fmt2(d.avg)}</b><i style="height:${(((d.avg - mn) / rg) * 100).toFixed(1)}%"></i></div>` +
-          `<div class="ov-foot">${iconHTML(d)}<em>${esc(d.effort === 'Medium' ? 'Med' : (d.effort || ''))}</em><u>${esc(priceLabel(d))}</u></div><div class="ov-rot"><span>${esc(shortName(d))}</span></div></div>`).join('') + '</div></div>';
+          `<div class="ov-foot">${iconHTML(d)}<em>${esc(d.effort === 'Medium' ? 'Med' : d.effort === 'Max-Ultra' ? 'Ultra' : (d.effort || ''))}</em><u>${esc(priceLabel(d))}</u></div><div class="ov-rot"><span>${esc(shortName(d))}</span></div></div>`).join('') + '</div></div>';
       list = `<ol class="ov-list">${lb.map((d, i) => `<li><span class="rk">${i + 1}</span>${iconHTML(d)}<span class="n"><b>${nm(d)}</b><em>${esc(d.effort || '')}</em></span><span class="v">${fmt2(d.avg)}</span></li>`).join('')}</ol>`;
     }
     const foot = [mn ? `Scale starts at ${mn} to separate the top ${lb.length}.` : '', legacyFootnote(lb) || ''].filter(Boolean).join(' ');
