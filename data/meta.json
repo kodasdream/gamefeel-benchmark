@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-24 03:49",
-  "entries": 106,
+  "updated": "2026-12-25 20:21",
+  "entries": 107,
   "standard": "v1.5.3",
   "score_keys": [
     "create",
@@ -17,7 +17,7 @@
     "base": "v1.5",
     "standard": "v1.5.3",
     "a": 1.0653,
-    "b": 0.076,
+    "b": 0.077,
     "r2": 0.9998,
     "anchors": 33,
     "chain": [
@@ -157,12 +157,12 @@
       },
       {
         "id": "v1.5.3",
-        "date": "2026-12-24",
-        "entries": 105,
+        "date": "2026-12-25",
+        "entries": 106,
         "step_note": "50 more human ratings, every card priced.",
         "gci_fit": {
           "a": 1.0653,
-          "b": 0.076,
+          "b": 0.077,
           "r2": 0.9998,
           "anchors": 33,
           "ref": "v1.5.2"
@@ -191,14 +191,14 @@
     },
     "scale": {
       "re_blind": 1.0,
-      "re_blind_hard": 0.2685,
+      "re_blind_hard": 0.268,
       "re_assisted": 1.6743,
       "re_assisted_hard": 0.5746,
       "re_released": 2.1876
     },
     "pairs": {
-      "re_blind": 58,
-      "re_blind_hard": 58,
+      "re_blind": 59,
+      "re_blind_hard": 59,
       "re_assisted": 39,
       "re_assisted_hard": 39,
       "re_released": 29
