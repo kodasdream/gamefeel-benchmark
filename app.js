@@ -327,7 +327,7 @@ const RE_LINES = {
   ],
   'blind-extra-hard': [
     'Experimental, and unfairly hard on purpose. Worst of 2: the model rates every card in two separate runs, and for each card the run that missed by more counts.',
-    'Score = (separation × eAUC) ÷ max(1, 2 × MAE) × L2.5, on 400 hand-rated cards. Not part of RE combined or Overall.',
+    'Score = (separation × eAUC) ÷ max(1, 2 × MAE) × L2.5, on hand-rated cards. Not part of RE combined or Overall.',
     'Dashed reference line: ~0.28%, two different 120 IQ human gamers counted as one score.',
   ],
   'assisted-hard': [
@@ -352,7 +352,7 @@ const reContextLine = () => {
     : RE_VIEW === 'blind-hard-human'
       ? `Score = RE blind hard vs human baselines (~2% avg 120 IQ gamer, ~60% expert with 100+ hrs). ${RE_HARD} Overall uses RE combined, not this view.`
     : RE_VIEW === 'blind-extra-hard'
-      ? 'Score = RE blind extra hard, unfairly hard on purpose: worst of 2 runs per card on 400 hand-rated cards. Not part of RE combined or Overall.'
+      ? 'Score = RE blind extra hard, unfairly hard on purpose: worst of 2 runs per card, hand-rated cards only. Not part of RE combined or Overall.'
     : RE_VIEW.endsWith('-hard')
       ? `Score = RE ${RE_LABEL[RE_VIEW].toLowerCase()}. ${RE_HARD} Overall uses RE combined, not this view.`
     : RE_VIEW === 'blind'
@@ -2086,7 +2086,7 @@ function extraHardHTML(hidden) {
   const term = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
   return `<div class="xh">
     <section class="card"><h2>How Blind Extra Hard is scored <span class="xh-tag">Experimental</span></h2>
-      <p class="sub">This one is unfair on purpose. A model has to judge the cards AI gets wrong most often, do it twice, and only its worse answer on each card counts. Scores close to 0 are expected, also for strong models. <button type="button" class="xh-link" data-goto="explorer/re/score/blind-extra-hard">Open the chart</button></p>
+      <p class="sub">This one is unfair on purpose. A model has to judge the cards twice, and only its worse answer on each card counts. Scores close to 0 are expected, also for strong models. <button type="button" class="xh-link" data-goto="explorer/re/score/blind-extra-hard">Open the chart</button></p>
       <p class="xh-f" role="math" aria-label="Score equals separation times e A U C, divided by the larger of 1 and 2 times M A E, times L 2.5"><span>Score =</span><span class="xh-frac"><span>separation × eAUC</span><span>max(1, 2 × MAE)</span></span><span>× L2.5</span></p>
       <dl class="xh-dl">${term('Separation', 'How far apart the model puts good cards (6 and up) and bad cards, as a share of the real gap. 0 means it cannot tell them apart.')}${term('eAUC', 'How often a good card gets a higher rating than a bad one, rescaled so that guessing is 0 and perfect order is 1.')}${term('MAE', 'The average miss in points. Blind Hard divides by its square root; here the score is divided by twice the whole miss.')}${term('L2.5', 'Accuracy out of 100 that punishes big misses much more than small ones.')}</dl>
       <p class="foot">If the separation or eAUC is below 0, the score is 0. A perfect judge scores 100. This score is not part of RE combined or Overall.</p></section>
@@ -2095,7 +2095,7 @@ function extraHardHTML(hidden) {
       <div class="xh-ex"><div><small>True rating</small><b>7.5</b><em>made-up example</em></div><div><small>Run 1</small><b>7.1</b><em>misses by 0.4</em></div><div class="on"><small>Run 2</small><b>5.8</b><em>misses by 1.7, counts</em></div></div>
       <p class="foot">If both runs miss by the same amount, the rating that hurts the score more is kept.</p></section>
     <section class="card"><h2>Why it is unfairly hard</h2>
-      <ul class="xh-why"><li><b>One good run is not enough.</b> A lucky rating never helps, because only the worse of the two answers is used.</li><li><b>The cards are the worst ones for AI.</b> It uses the same 400 hand-rated cards as Blind Hard.</li><li><b>Misses cost more.</b> Being 2 points off on average divides the score by 4. On Blind Hard it divides by about 1.4.</li><li><b>Ratings have one decimal.</b> A model answers 6.3 or 7.8, not just 6 or 8.</li><li><b>People find it hard too.</b> Two different 120 IQ gamers, counted together as one score, get about 0.28%.</li></ul></section>
+      <ul class="xh-why"><li><b>One good run is not enough.</b> A lucky rating never helps, because only the worse of the two answers is used.</li><li><b>Same cards as Blind Hard.</b> It uses items rated by hand by the game’s designers.</li><li><b>Misses cost more.</b> Being 2 points off on average divides the score by 4. On Blind Hard it divides by about 1.4.</li><li><b>Ratings have one decimal.</b> A model answers 6.3 or 7.8, not just 6 or 8.</li><li><b>People find it hard too.</b> Two different 120 IQ gamers, counted together as one score, get about 0.28%.</li></ul></section>
     <section class="card"><h2>What worst of 2 does to a score</h2>
       <p class="sub">The grey bars score each run alone with the same formula. Only the top bar is the result.</p>
       <ol class="xh-list">${list}</ol></section>
