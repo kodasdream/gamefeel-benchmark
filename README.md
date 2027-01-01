@@ -13,17 +13,17 @@ A 36-second video on what the benchmark tests and how it is scored. [Watch it on
 ## Current results
 
 <!-- results:start -->
-Version v1.5.3, updated 2026-12-29. Each model is listed once, at its best effort level.
+Version v1.5.4, updated 2027-01-01. Each model is listed once, at its best effort level.
 
 **Overall**
 
 | # | Model | Effort | Score |
 |---|---|---|---|
-| 1 | Opus-5.6 | High | 49.79 |
-| 2 | Opus-5.6-Preview (unreleased) | XHigh | 49.31 |
-| 3 | Gemini-4-Carbon | High | 47.54 |
-| 4 | Fable-5.2 | Max | 46.96 |
-| 5 | Gemini-4-Neon | XHigh | 46.87 |
+| 1 | Opus-5.6 | High | 50.98 |
+| 2 | Opus-5.6-Preview (unreleased) | XHigh | 50.11 |
+| 3 | Gemini-4-Carbon | High | 48.10 |
+| 4 | Fable-5.2 | Max | 47.76 |
+| 5 | Gemini-4-Neon | XHigh | 47.52 |
 
 **RE Blind Hard**
 
@@ -31,9 +31,9 @@ Version v1.5.3, updated 2026-12-29. Each model is listed once, at its best effor
 |---|---|---|---|
 | 1 | Opus-5.6-Preview (unreleased) | XHigh | 11.14 |
 | 2 | Opus-5.6 | Max-Ultra | 10.58 |
-| 3 | Fable-5.2 | Medium | 7.13† |
-| 4 | qoHawk (unreleased) | Max | 6.83† |
-| 5 | Gemini-4-Argon | High | 6.74 |
+| 3 | Grok-5-Beta (unreleased) | Medium | 9.48 |
+| 4 | Fable-5.2 | Medium | 7.13† |
+| 5 | qoHawk (unreleased) | Max | 6.83† |
 
 † Recalculated from an older v1.5.1 run.
 <!-- results:end -->
@@ -196,6 +196,7 @@ The results are published as a CSV file: [`data/gamefeelbench.csv`](data/gamefee
 | `gamefeel`                     | Gamefeel score, out of 100 |
 | `ideas`, `visuals`, `audio`    | Creativity scores, out of 100 |
 | `re_blind`, `re_assisted`, `re_released` | Gamefeel Reverse-Evaluation (RE) parts, out of 100: blind, assisted (39 rated examples first), and released-blind (released commercial games such as Balatro, Slay the Spire, World of Warcraft) |
+| `re_released_legacy` | An older released score, shown on the site marked † until the model is re-run; `re_released` is then an estimate used for `re_combined` |
 | `re_combined`                  | RE combined (v1.5.2): (5 × `re_blind` + 2 × `re_blind_hard` + 3 × `re_assisted` + 1 × `re_assisted_hard` + 2 × `re_released`) ÷ 13. A part a model has not run is estimated from the parts it has, using each part's typical size relative to blind across the models that have both (the factors are in `data/meta.json`), so a partial record is not scored down for the parts it is missing |
 | `avg`                          | Overall (v1.5.1 and later): weighted average of the six scores (weight 1 each) and `re_combined` (weight 1.5), divided by 7.5. Blank unless all seven are in. The overall ranking only uses models with all seven |
 | `open_weights`                 | `yes` or `no`: whether the model's weights are open. Blank when not known |
@@ -203,7 +204,7 @@ The results are published as a CSV file: [`data/gamefeelbench.csv`](data/gamefee
 | `size_basis`                   | The quantization the size is for, where stated |
 | `re_test`                      | A note when the RE score is from the semi-private subset of the RE test (748 tasks). Every other result is the full test, over 8,000 tasks. Blank for the full test |
 | `aa_index`                     | Artificial Analysis Intelligence Index (artificialanalysis.ai, read 2026-11-13) for the same model and reasoning effort. Blank when the model is not on their leaderboard |
-| `gci`                          | Gamefeel Capabilities Index: comparable across benchmark versions. On v1.5 it equals `avg`; later versions (v1.5.3 now) are mapped onto it through models tested in both. History in `data/gci-history.csv` |
+| `gci`                          | Gamefeel Capabilities Index: comparable across benchmark versions. On v1.5 it equals `avg`; later versions (v1.5.4 now) are mapped onto it through models tested in both. History in `data/gci-history.csv` |
 | `release_date`                 | The model's public release date (YYYY-MM-DD); blank for unreleased or stealth models, which get no GCI |
 | `re_blind_hard`, `re_assisted_hard` | RE hard: the blind and assisted runs scored only on the cards the designers rated by hand, at 1x (no 1.5x multiplier) |
 
@@ -215,6 +216,6 @@ Any platform can host, republish or chart the CSV results, as long as they are *
 
 A label like this is enough:
 
-> Source: GameFeel Benchmark v1.5.3, https://kodasdream.github.io/gamefeel-benchmark/
+> Source: GameFeel Benchmark v1.5.4, https://kodasdream.github.io/gamefeel-benchmark/
 
 Notes on how the website is built are in [SITE.md](SITE.md).

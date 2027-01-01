@@ -1,14 +1,14 @@
 {
-  "latest": "v1.5.3",
+  "latest": "v1.5.4",
   "gci_base": "v1.5",
   "versions": [
     {
-      "id": "v1.5.3",
-      "date": "2026-12-29",
-      "entries": 109,
+      "id": "v1.5.4",
+      "date": "2027-01-01",
+      "entries": 112,
       "complete": 38,
-      "summary": "More human ratings in the RE answer key; every card priced.",
-      "step_note": "50 more human ratings, every card priced.",
+      "summary": "Released results from older runs are now marked as outdated.",
+      "step_note": "Released results from older runs are now marked as outdated.",
       "csv": "data/gamefeelbench.csv",
       "score_keys": [
         "create",
@@ -22,6 +22,45 @@
       "re_weight": 1.5,
       "re_mode": "v152",
       "is_latest": true,
+      "gci_fit": {
+        "a": 1.0365,
+        "b": 0.713,
+        "r2": 0.9995,
+        "anchors": 36,
+        "ref": "v1.5.3"
+      },
+      "transition": {
+        "from": "v1.5.3",
+        "to": "v1.5.4",
+        "anchors": 36,
+        "mean_from": 36.59,
+        "mean_to": 37.01,
+        "delta_mean": 0.41,
+        "delta_median": 0.35,
+        "ratio": 1.0113,
+        "r2": 0.9995
+      }
+    },
+    {
+      "id": "v1.5.3",
+      "date": "2026-12-29",
+      "entries": 110,
+      "complete": 38,
+      "summary": "More human ratings in the RE answer key; every card priced.",
+      "step_note": "50 more human ratings, every card priced.",
+      "csv": "data/history/v1.5.3.csv",
+      "score_keys": [
+        "create",
+        "bugfix",
+        "gamefeel",
+        "ideas",
+        "visuals",
+        "audio",
+        "re"
+      ],
+      "re_weight": 1.5,
+      "re_mode": "v152",
+      "is_latest": false,
       "gci_fit": {
         "a": 1.0659,
         "b": 0.065,

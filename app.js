@@ -9,7 +9,7 @@ let LABS_MAP = {};
 let EXTERNAL = [];   // data/external.csv: published outside-benchmark scores for the two quadrant views
 let VERSIONS = null;
 // the current standard's name (v1.5.3 on 2026-11-27), for footnotes that say a model is waiting for a re-run on it
-const CUR_STD = () => (VERSIONS && VERSIONS.latest) || META.standard || 'v1.5.3';
+const CUR_STD = () => (VERSIONS && VERSIONS.latest) || META.standard || 'v1.5.4';
 let LATEST_BUNDLE = null;
 const VERSION_CACHE = new Map();
 
@@ -70,7 +70,7 @@ function parseRows(csv, labs) {
       re_blind_hard: num(r.re_blind_hard ?? ''), re_assisted_hard: num(r.re_assisted_hard ?? ''), reLegacy: r.re_legacy || '', reBlindOld: num(r.re_blind_legacy ?? ''), reAssistedOld: num(r.re_assisted_legacy ?? ''),
       reBlindHardOld: num(r.re_blind_hard_legacy ?? ''), reAssistedHardOld: num(r.re_assisted_hard_legacy ?? ''),
       addedAt: r.added_at || '', unreleased: r.unreleased === 'yes',
-      re_extra_hard: num(r.re_extra_hard ?? ''), xhRun1: num(r.re_extra_hard_run1 ?? ''), xhRun2: num(r.re_extra_hard_run2 ?? ''), xhEst: r.re_extra_hard_est === 'yes', xhAt: r.re_extra_hard_at || '',
+      re_extra_hard: num(r.re_extra_hard ?? ''), xhRun1: num(r.re_extra_hard_run1 ?? ''), xhRun2: num(r.re_extra_hard_run2 ?? ''), xhEst: r.re_extra_hard_est === 'yes', xhAt: r.re_extra_hard_at || '', reReleasedOld: num(r.re_released_legacy ?? ''),
     };
   });
 }
@@ -202,7 +202,7 @@ function reSegs(d) {
   const have = RE_PARTS.filter(([k]) => d[k] != null);
   if (!sc || !have.length) return null;
   const level = have.reduce((a, [k, , w]) => a + (w * d[k]) / sc[k], 0) / have.reduce((a, [, , w]) => a + w, 0);
-  return RE_PARTS.map(([k, l, w]) => ({ k, l, v: (w * (d[k] != null ? d[k] : sc[k] * level)) / 13, color: RE_PART_COLOR[k], est: d[k] == null }));
+  return RE_PARTS.map(([k, l, w]) => ({ k, l, v: (w * (d[k] != null ? d[k] : sc[k] * level)) / 13, color: RE_PART_COLOR[k], est: d[k] == null || (k === 're_released' && d.reReleasedOld != null) }));
 }
 const segTip = (segs) => (segs && !segs[0].legacy ? ` · adds: ${segs.map((g) => `${g.l} ${g.v.toFixed(2)}${g.est ? ' (est.)' : ''}`).join(', ')}` : '');
 let HATCH_N = 0;
@@ -221,7 +221,7 @@ const reParts = (d) => {
     return have.length ? `from ${have.join(' + ')}` : '';
   }
   if (d.reLegacy) return `estimated on ${CUR_STD()} from older v1.5.1 RE run, until re-run`;
-  const miss = RE_PARTS.filter(([k]) => d[k] == null).map(([, l]) => l);
+  const miss = RE_PARTS.filter(([k]) => d[k] == null || (k === 're_released' && d.reReleasedOld != null)).map(([, l]) => l);
   return miss.length ? `${5 - miss.length} of 5 RE parts, ${miss.join(' and ')} estimated` : 'all 5 RE parts';
 };
 // For Blind Hard, Assisted Hard and Combined Hard charts, models without a v1.5.2 run show their recalculated v1.5.1 1x human-only score, marked †.
@@ -238,6 +238,7 @@ const valOfPart = (d, key) => (key === 're_blind' ? (d.re_blind ?? d.reBlindOld)
   : key === 're_blind_hard' ? (d.re_blind_hard ?? d.reBlindHardOld)
   : key === 're_assisted_hard' ? (d.re_assisted_hard ?? d.reAssistedHardOld)
   : key === 're_combined_hard' ? combinedHardOf(d)
+  : key === 're_released' ? (d.reReleasedOld ?? d.re_released)   // the older score is shown; re_released then holds the estimate RE combined uses
   : d[key]);
 const isPartLegacy = (d, key) => (key === 're_combined' ? Boolean(d.reLegacy)
   : key === 're_blind' ? (d.re_blind == null && d.reBlindOld != null)
@@ -245,6 +246,7 @@ const isPartLegacy = (d, key) => (key === 're_combined' ? Boolean(d.reLegacy)
   : key === 're_blind_hard' ? (d.re_blind_hard == null && d.reBlindHardOld != null)
   : key === 're_assisted_hard' ? (d.re_assisted_hard == null && d.reAssistedHardOld != null)
   : key === 're_combined_hard' ? ((d.re_blind_hard == null && d.reBlindHardOld != null) || (d.re_assisted_hard == null && d.reAssistedHardOld != null))
+  : key === 're_released' ? d.reReleasedOld != null
   : false);
 let RE_VIEW = 'combined';
 const scoreOf = (d, scope) => (scope === 'overall' ? (d.complete ? d.avg : null)
@@ -261,11 +263,13 @@ const priceLabel = (d) => (d.price == null ? 'no price' : d.free ? 'free' : `$${
 // A result from the semi-private subset of the RE test has a note (workbook column V) and an asterisk.
 // A model with no v1.5.2 RE run keeps its v1.5.1 RE combined (re_legacy) or recalculated v1.5.1 hard score, marked with a dagger.
 let LEGACY_MARK = null;
+const REL_OLD_NOTE = () => `† Outdated: the model's older v1.5.3 run, until it is re-run on ${CUR_STD()}.`;
 const shortName = (d) => d.model + (d.reNote ? '*' : '') + (LEGACY_MARK && isPartLegacy(d, LEGACY_MARK) ? '†' : '') + (LEGACY_MARK === 're_extra_hard' && d.xhEst ? '‡' : '');
 const withLegacy = (on, fn) => { const k = LEGACY_MARK; LEGACY_MARK = on === true ? 're_combined' : (on || null); try { return fn(); } finally { LEGACY_MARK = k; } };
 const legacyFootnote = (rows, key = LEGACY_MARK || 're_combined') => {
   if (!rows.some((d) => isPartLegacy(d, key))) return null;
   if (key === 're_blind_hard' || key === 're_assisted_hard' || key === 're_combined_hard') return `† Outdated: recalculated from the model's v1.5.1 run (human-rated cards only, 1x), until it is re-run on ${CUR_STD()}.`;
+  if (key === 're_released') return REL_OLD_NOTE();
   if (key === 're_blind' || key === 're_assisted') return `† Outdated: the model's v1.5.1 run (same games, older handoff wording), until it is re-run on ${CUR_STD()}.`;
   return `† Outdated: estimated on ${CUR_STD()} from the model's older v1.5.1 RE run (calibrated per part, never extrapolated from released games alone), until re-run.`;
 };
@@ -613,6 +617,7 @@ function reStackedFig() {
     'Overall uses RE combined only, at 1.5x weight.',
     'Every model is shown once per chart, at its best reasoning effort.',
     ...(hasCombLeg || hasHardLeg ? [`† Estimated from the model's older v1.5.1 run (calibrated per part for Combined; recalculated 1x human-only for Hard) until re-run on ${CUR_STD()}.`] : []),
+    ...(reRows('re_released').some((d) => d.reReleasedOld != null) ? [REL_OLD_NOTE().replace('† Outdated:', '† In Released, outdated:')] : []),
   ];
   const GAP = 90, W = 2 * WC;
   const cells = sections.map(([key, label, desc]) => {
@@ -670,7 +675,7 @@ function partPanel(k, label, w, x, y, pw, hidden) {
   withLegacy(legKey, () => {
     rows.forEach((d, i) => {
       const ry = y0 + i * rowH, v = valOfPart(d, k);
-      s += `<g data-m="${esc(d.id)}" data-tip="${esc(`${modelEffort(d)} · ${label} ${fmt2(v)}${legKey && isPartLegacy(d, legKey) ? ' (recalculated v1.5.1 run)' : ''}`)}">`;
+      s += `<g data-m="${esc(d.id)}" data-tip="${esc(`${modelEffort(d)} · ${label} ${fmt2(v)}${legKey && isPartLegacy(d, legKey) ? (k === 're_released' ? ' (older v1.5.3 run)' : ' (recalculated v1.5.1 run)') : ''}`)}">`;
       s += `<rect x="${x.toFixed(1)}" y="${ry - 34}" width="${pw.toFixed(1)}" height="${rowH}" fill="transparent"/>`;
       s += `<text x="${(x + 18).toFixed(1)}" y="${ry + 8}" font-size="22" font-weight="800" text-anchor="middle" fill="${i === 0 ? C.ink : C.faint}" style="font-variant-numeric:tabular-nums">${i + 1}</text>`;
       s += iconSvg(d, (x + 40).toFixed(1), ry - 20, 34);
@@ -716,12 +721,12 @@ function reBoardFig(hidden = NONE, wide = false) {
   body += `<line x1="64" x2="${W - 64}" y1="${top}" y2="${top}" stroke="${C.track}" stroke-width="3"/>`;
   top += 64;
   const gap = 64, pw = (W - 128 - gap * (cols - 1)) / cols;
-  let hardPanelLeg = false;
+  let hardPanelLeg = false, relPanelLeg = false;
   for (let r = 0; r * cols < RE_PARTS.length; r++) {
     let ph = 0;
     RE_PARTS.slice(r * cols, r * cols + cols).forEach(([k, l, w], i) => {
       const p = partPanel(k, l[0].toUpperCase() + l.slice(1), w, 64 + i * (pw + gap), top, pw, hidden);
-      body += p.body; ph = Math.max(ph, p.H); if (p.hasLegacy) hardPanelLeg = true;
+      body += p.body; ph = Math.max(ph, p.H); if (p.hasLegacy) { if (k === 're_released') relPanelLeg = true; else hardPanelLeg = true; }
     });
     top += ph + 40;
   }
@@ -729,6 +734,7 @@ function reBoardFig(hidden = NONE, wide = false) {
   const notes = [
     subset.length ? reFootnote(subset) : null,
     hardPanelLeg ? `† In the Blind hard and Assisted hard panels, marks a recalculated v1.5.1 run (human-rated cards only, 1x) until the model is re-run on ${CUR_STD()}.` : null,
+    relPanelLeg ? REL_OLD_NOTE().replace('† Outdated:', '† In the Released panel, outdated:') : null,
   ].filter(Boolean).flatMap((t) => wrapText(t, 20, 600, W - 128));
   notes.forEach((t, i) => { body += `<text x="64" y="${top + 30 * i}" font-size="20" font-weight="600" fill="${C.soft}">${esc(t)}</text>`; });
   const H = top + 30 * notes.length + 50;
@@ -1495,29 +1501,29 @@ function releasedHTML(sort, hidden, mode = 'pts') {
   // solid = RE blind on the benchmark's unreleased games, dashed outline = RE blind on released games;
   // the chip says how much weaker the unreleased score is: points (unreleased − released) or percent of the released score
   // unreleased = the v1.5.2 blind score, or for a model not re-run yet its v1.5.1 blind run (same games, older handoff wording), marked †
-  const ub = (d) => valOfPart(d, 're_blind'), old = (d) => isPartLegacy(d, 're_blind');
-  const base = DATA.filter((d) => !hidden.has(d.id) && ub(d) != null && d.re_released != null);
+  const ub = (d) => valOfPart(d, 're_blind'), old = (d) => isPartLegacy(d, 're_blind'), rel = (d) => valOfPart(d, 're_released'), relOld = (d) => d.reReleasedOld != null;
+  const base = DATA.filter((d) => !hidden.has(d.id) && ub(d) != null && rel(d) != null);
   const pct = mode === 'pct';
-  const dropPts = (d) => ub(d) - d.re_released;                                       // negative = weaker on unreleased
-  const dropPct = (d) => (d.re_released > 0 ? (dropPts(d) / d.re_released) * 100 : null);
+  const dropPts = (d) => ub(d) - rel(d);                                       // negative = weaker on unreleased
+  const dropPct = (d) => (rel(d) > 0 ? (dropPts(d) / rel(d)) * 100 : null);
   const fmtPct = (v) => (v == null ? 'n/a' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v))}%`);
   const sizeOf = (d) => -(pct ? dropPct(d) ?? 0 : dropPts(d));                             // size of the drop: larger = weaker on unreleased
-  const rows = sortBy(base, sort.key, sort.dir, (d, k) => (k === 'gap' ? sizeOf(d) : k === 'model' ? d.model : k === 're_blind' ? ub(d) : d[k]));
+  const rows = sortBy(base, sort.key, sort.dir, (d, k) => (k === 'gap' ? sizeOf(d) : k === 'model' ? d.model : k === 're_blind' ? ub(d) : k === 're_released' ? rel(d) : d[k]));
   const opts = [['gap', 'Biggest drop'], ['re_released', 'Released'], ['re_blind', 'Unreleased'], ['model', 'Name']];
   const avgDrop = base.length ? base.reduce((a, d) => a + dropPts(d), 0) / base.length : 0;
-  const sumB = base.reduce((a, d) => a + ub(d), 0), sumR = base.reduce((a, d) => a + d.re_released, 0);
+  const sumB = base.reduce((a, d) => a + ub(d), 0), sumR = base.reduce((a, d) => a + rel(d), 0);
   const pooled = sumR > 0 ? ((sumB - sumR) / sumR) * 100 : null;
   const modeSeg = `<div class="seg" role="group" aria-label="Show the difference as">${[['pts', 'Points'], ['pct', 'Percent']].map(([k, l]) => `<button type="button" data-rmode="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const chart = rows.length ? pairBars(rows, {
-    main: ub, ref: (d) => d.re_released, value: (d) => fmt2(ub(d)), suffix: (d) => (old(d) ? '†' : ''),
+    main: ub, ref: (d) => rel(d), value: (d) => fmt2(ub(d)), suffix: (d) => (old(d) || relOld(d) ? '†' : ''),
     chip: (d) => { const v = pct ? dropPct(d) : dropPts(d); return { text: pct ? fmtPct(v) : signed(v), tone: v == null ? '' : v < 0 ? 'bad' : v > 0 ? 'good' : '' }; },
-    tip: (d) => `${modelEffort(d)} · unreleased ${fmt2(ub(d))}${old(d) ? ' (v1.5.1 run)' : ''} · released ${fmt2(d.re_released)} · ${signed(dropPts(d))} points (${fmtPct(dropPct(d))})`,
+    tip: (d) => `${modelEffort(d)} · unreleased ${fmt2(ub(d))}${old(d) ? ' (v1.5.1 run)' : ''} · released ${fmt2(rel(d))}${relOld(d) ? ' (v1.5.3 run)' : ''} · ${signed(dropPts(d))} points (${fmtPct(dropPct(d))})`,
   }) : `<p class="sub">${['none', 'single', 'split3'].includes(activeReMode()) ? 'Released-games RE was introduced in v1.5.1.' : 'No model with both scores is shown.'}</p>`;
   return card('Released vs unreleased games: how much weaker on unseen games?',
     `Both runs are blind. The chip is how much weaker the score on the benchmark's own unreleased games is than on released commercial games (Balatro, Slay the Spire, World of Warcraft and others)${pct ? ', as a percent of the released score' : ', in points'}.`,
     `<div class="sortbar"><span class="sortgrp"><span class="seg-cap">Show</span>${modeSeg}</span><span class="sortgrp"><span class="seg-cap">Sort</span><div class="seg">${opts.map(([k, l]) => `<button type="button" data-rsort="${k}" class="${sort.key === k ? 'on' : ''}">${l}${sort.key === k ? (sort.dir < 0 ? ' ▾' : ' ▴') : ''}</button>`).join('')}</div></span></div>` +
     pairKey('Unreleased games', 'Released games') + chart,
-    `A big drop can mean the model leans on what it already knows about famous games rather than reading the game in front of it. Only the ${base.length} entries with a released-games run so far; every reasoning effort is its own column.${base.some(old) ? ' † Outdated: unreleased score from the model\'s v1.5.1 blind run (same games, older handoff wording), until it is re-run.' : ''} On average the unreleased score is ${signed(avgDrop)} points${pooled != null ? `; all entries together score ${fmtPct(pooled)} on unreleased games` : ''}.`);
+    `A big drop can mean the model leans on what it already knows about famous games rather than reading the game in front of it. Only the ${base.length} entries with a released-games run so far; every reasoning effort is its own column.${base.some(old) || base.some(relOld) ? ` † Outdated: ${[base.some(old) ? 'unreleased score from the v1.5.1 blind run' : '', base.some(relOld) ? 'released score from the v1.5.3 run' : ''].filter(Boolean).join(', or ')}, until the model is re-run.` : ''} On average the unreleased score is ${signed(avgDrop)} points${pooled != null ? `; all entries together score ${fmtPct(pooled)} on unreleased games` : ''}.`);
 }
 
 /* ---------- is more effort worth it: each model's effort levels as one line ---------- */
@@ -1684,7 +1690,7 @@ function progressHTML(hidden) {
   return card('Progress over time · GCI',
     'GCI, the Gamefeel Capabilities Index: one number per model that stays comparable when the benchmark moves to a new version. Each dot is a model at its public release date; the lines step up each time a new best arrives.' + (state.openOnly ? '' : ' <span style="color:var(--azure);font-weight:800">Solid blue</span>: best of all models. <span style="color:var(--good-ink);font-weight:800">Dashed green</span>: best open-weight model.'),
     `<svg class="hsvg" viewBox="0 0 ${W} ${H}">${s}</svg><div class="tscroll">${table}</div>${scaleTable}`,
-    `GCI on ${esc(gci.base || 'v1.5')} = the overall score. Across every version change (v1.2 through ${esc((VERSIONS && VERSIONS.latest) || META.standard || 'v1.5.3')}), the build fits a straight line over all overlapping models tested in both versions, chaining backward and forward so scores stay on one comparable scale; all versions are kept in data/gci-history.csv. Dates are each model's public release date. Only released models with all category scores have a GCI; unreleased and stealth models are left out until they ship.`);
+    `GCI on ${esc(gci.base || 'v1.5')} = the overall score. Across every version change (v1.2 through ${esc((VERSIONS && VERSIONS.latest) || META.standard || 'v1.5.4')}), the build fits a straight line over all overlapping models tested in both versions, chaining backward and forward so scores stay on one comparable scale; all versions are kept in data/gci-history.csv. Dates are each model's public release date. Only released models with all category scores have a GCI; unreleased and stealth models are left out until they ship.`);
 }
 
 /* ---------- overview: a tile per view, each with a small live preview; a click opens the view ---------- */
@@ -1729,8 +1735,9 @@ function tilesHTML(hidden, asList = false) {
   const ra = vis.filter((d) => tb(d) != null && ta(d) != null).sort((a, b) => (ta(b) - tb(b)) - (ta(a) - tb(a))).slice(0, 3 + TILE_EXTRA);
   add('rehelp', 'Blind vs assisted RE', 'How much rated examples help', `<ol class="mini">${ra.map((d, i) => `<li${exAttr(i, 3)}><span class="mn">${iconHTML(d)}<b>${esc(modelEffort(d))}</b></span><span class="db"><i style="left:${tb(d)}%;width:${Math.max(1, ta(d) - tb(d))}%;background:${d.tint}"></i></span><em>+${(ta(d) - tb(d)).toFixed(2)}</em></li>`).join('')}</ol>`);
   const ubv = (d) => d.re_blind ?? d.reBlindOld;   // as in the released view: the older blind run stands in until a model is re-run
-  const rv = vis.filter((d) => ubv(d) != null && d.re_released > 0).sort((a, b) => (ubv(a) - a.re_released) / a.re_released - (ubv(b) - b.re_released) / b.re_released).slice(0, 3 + TILE_EXTRA);
-  add('released', 'Released vs unreleased games', 'How much weaker on unseen games', `<ol class="mini">${rv.map((d, i) => { const g = ((ubv(d) - d.re_released) / d.re_released) * 100; return `<li${exAttr(i, 3)}><span class="mn">${iconHTML(d)}<b>${esc(modelEffort(d))}</b></span><em class="${g >= 0 ? 'up' : 'dn'}">${g >= 0 ? '+' : '−'}${Math.round(Math.abs(g))}%</em></li>`; }).join('')}</ol>`);
+  const rl = (d) => valOfPart(d, 're_released');
+  const rv = vis.filter((d) => ubv(d) != null && rl(d) > 0).sort((a, b) => (ubv(a) - rl(a)) / rl(a) - (ubv(b) - rl(b)) / rl(b)).slice(0, 3 + TILE_EXTRA);
+  add('released', 'Released vs unreleased games', 'How much weaker on unseen games', `<ol class="mini">${rv.map((d, i) => { const g = ((ubv(d) - rl(d)) / rl(d)) * 100; return `<li${exAttr(i, 3)}><span class="mn">${iconHTML(d)}<b>${esc(modelEffort(d))}</b></span><em class="${g >= 0 ? 'up' : 'dn'}">${g >= 0 ? '+' : '−'}${Math.round(Math.abs(g))}%</em></li>`; }).join('')}</ol>`);
   if (activeReMode() === 'v152') {
     const bhTop = bestPerModel(vis.filter((d) => valOfPart(d, 're_blind_hard') != null).sort((a, b) => valOfPart(b, 're_blind_hard') - valOfPart(a, 're_blind_hard')))[0];
     const bhTopV = bhTop ? valOfPart(bhTop, 're_blind_hard') : null;
@@ -2536,7 +2543,7 @@ function updateMetaAndBanner() {
   const scaleTxt = fit.ref === 'base'
     ? 'GCI base (1.00 × avg)'
     : `GCI scale: ${Number(fit.a).toFixed(3)} × avg ${fit.b >= 0 ? '+' : '−'} ${Math.abs(fit.b).toFixed(2)} (${fit.anchors} anchors, R² ${Number(fit.r2).toFixed(3)})`;
-  const latest = (VERSIONS && VERSIONS.latest) || 'v1.5.3';
+  const latest = (VERSIONS && VERSIONS.latest) || 'v1.5.4';
   ban.hidden = false;
   ban.innerHTML = `<span><b>Historical snapshot · ${esc(v.id)}</b> <span class="vb-meta">(${esc(v.date)} · ${v.entries} entries) — ${esc(v.summary)} ${esc(scaleTxt)}.</span></span>` +
     `<button type="button" data-switch-ver="${esc(latest)}">Back to ${esc(latest)} (latest)</button>`;
